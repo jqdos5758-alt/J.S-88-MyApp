@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0b0b0d">
 <title>QRIS kit</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="ikon%20192.png">
-<link rel="apple-touch-icon" href="ikon%20192.png">
+<link rel="icon" type="image/png" href="ikon-192.png">
+<link rel="apple-touch-icon" href="ikon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
@@ -48,7 +48,7 @@
   .hidden{display:none!important}
   #out{display:grid;grid-template-columns:190px 1fr;gap:14px;align-items:start}
   @media(max-width:430px){#out{grid-template-columns:1fr}}
-  #qrwrap{background:#fff;border-radius:12px;padding:10px;display:flex;justify-content:center;min-height:60px}
+  #qrwrap{background:#fff;border-radius:12px;padding:10px;display:flex;justify-content:center;align-items:center;min-height:180px}
   #banner{font-size:26px;font-weight:600;line-height:1.15}
   #banner2{font-size:12px;color:var(--muted);margin-top:4px}
   #showname{margin-top:10px;font-size:11px;background:var(--input);border-radius:8px;padding:8px;line-height:1.5;color:var(--muted)}
@@ -86,7 +86,31 @@
   .sec.active{display:block}
   .hint{font-size:11px;color:var(--muted);margin-top:6px}
 
-  /* ============== LOG ============== */
+  /* PLACEHOLDER QR */
+  #qr .qr-empty{
+    color:#666;font-size:12px;text-align:center;line-height:1.6;
+    padding:24px 12px;max-width:220px;
+  }
+  #qr .qr-empty b{display:block;color:#333;font-size:13px;font-weight:600;margin-bottom:6px}
+
+  /* ERROR BOX */
+  .err-box{
+    background:rgba(255,92,92,.1);
+    border:1px solid rgba(255,92,92,.4);
+    border-radius:8px;padding:10px 12px;line-height:1.6;
+    margin-top:8px;
+  }
+  .err-box .title{color:var(--err);font-weight:600;font-size:12px;margin-bottom:4px}
+  .err-box .msg{color:var(--err);font-size:11px}
+  .err-box .ctx{
+    margin-top:8px;padding:8px;
+    background:var(--bg);border-radius:6px;
+    font-family:ui-monospace,monospace;font-size:10px;
+    word-break:break-all;color:var(--muted);line-height:1.5;
+  }
+  .err-box .hint{color:var(--muted);font-size:10px;margin-top:6px}
+
+  /* LOG */
   .log-item{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
   .log-item:last-child{border-bottom:0}
   .log-item .grow{flex:1;min-width:0}
@@ -106,7 +130,7 @@
     font-size:11px;padding:6px 10px;border-radius:999px;cursor:pointer;font-family:inherit}
   .filter.active{background:var(--pri);border-color:var(--pri);color:#fff}
 
-  /* ============== TOOLS ============== */
+  /* TOOLS */
   .tool-result{margin-top:8px;font-size:12px;line-height:1.7}
   .danger-zone{border-color:rgba(255,92,92,.35)}
 </style>
@@ -139,6 +163,7 @@
     <div class="row" style="margin-bottom:8px">
       <button id="btnScan" class="pri" type="button">📷 Scan</button>
       <button id="btnGallery" type="button">🖼️ Galeri</button>
+      <button id="btnPaste" type="button">📋 Paste</button>
       <button id="btnStopScan" type="button">Stop</button>
       <button id="btnClear" type="button">Clear</button>
     </div>
@@ -162,15 +187,23 @@
       <label for="mname">Nama merchant (otomatis dari QR)</label>
       <input id="mname" placeholder="akan terisi otomatis">
     </div>
-    <div id="status" class="stat" style="margin-top:10px">Scan, pilih galeri, atau tempel payload untuk mulai.</div>
+    <div id="status" class="stat" style="margin-top:10px">Scan, pilih galeri, atau tempel payload untuk mulai. QR akan muncul di kotak putih di bawah.</div>
   </div>
 
-  <div id="out" class="panel hidden">
-    <div id="qrwrap"><div id="qr"></div></div>
+  <!-- Panel QR selalu tampil, dengan placeholder saat belum ada payload -->
+  <div id="out" class="panel">
+    <div id="qrwrap">
+      <div id="qr">
+        <div class="qr-empty">
+          <b>QR akan muncul di sini</b>
+          Tempel payload QRIS untuk memulai.
+        </div>
+      </div>
+    </div>
     <div>
-      <div id="banner"></div>
+      <div id="banner">—</div>
       <div id="banner2"></div>
-      <div id="showname"></div>
+      <div id="showname"><span class="mut">Menunggu payload valid…</span></div>
       <div class="row" style="margin-top:12px">
         <button id="copy" class="pri" type="button">Salin gambar</button>
         <button id="dl" type="button">Unduh PNG</button>
@@ -186,7 +219,7 @@
   <div class="panel">
     <div class="row" style="justify-content:space-between;align-items:center">
       <strong style="font-size:13px">Catatan percobaan</strong>
-      <button id="logAdd" type="button" class="mini" style="padding:5px 9px;border-radius:8px;background:var(--input);border:1px solid var(--line);color:var(--fg);font-size:11px">+ Catat sekarang</button>
+      <button id="logAdd" type="button" style="padding:5px 9px;border-radius:8px;background:var(--input);border:1px solid var(--line);color:var(--fg);font-size:11px">+ Catat sekarang</button>
     </div>
     <div id="stat" class="stat" style="margin-top:10px"></div>
     <div class="row" style="margin-top:10px;align-items:center">
@@ -213,10 +246,11 @@
   </div>
 
   <div class="panel">
-    <strong style="font-size:13px">Validasi payload</strong>
+    <strong style="font-size:13px">Validasi & diagnosa payload</strong>
     <textarea id="validateInput" rows="3" placeholder="Tempel payload QRIS untuk dicek strukturnya..." style="margin-top:8px"></textarea>
     <div class="row" style="margin-top:8px">
       <button id="btnValidate" class="pri" type="button">Cek payload</button>
+      <button id="btnHex" type="button">Lihat hex</button>
       <button id="btnValidateClear" type="button">Bersihkan</button>
     </div>
     <div id="validateResult" class="tool-result"></div>
@@ -281,7 +315,7 @@
   'use strict';
 
   /* ============================================================
-     KONSTANTA & MAP TAG
+     NAMA TAG
      ============================================================ */
   const NAMA_TAG = {
     '00':'Format','01':'Tipe','02':'Akun merchant','51':'Akun domestik','52':'MCC',
@@ -309,6 +343,7 @@
   let html5Qr = null, scanning = false, lastAutoMerchant = '';
   let logFilter = 'all';
   let autoLogTimer = null;
+  let wasValid = false;
 
   /* ============================================================
      UTIL
@@ -319,11 +354,23 @@
                     ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
   const pad2 = n => String(n).padStart(2, '0');
 
-  /*  FIX #1+#3: JANGAN toUpperCase(), buang juga zero-width chars  */
+  /* ============================================================
+     STRIP — agresif:
+     - buang ANSI escape (CSI & OSC) → sumber bug "\x1b[5D"
+     - buang semua kontrol ASCII
+     - buang zero-width & whitespace
+     - JANGAN toUpperCase (nama merchant asli bisa campur huruf)
+     ============================================================ */
   const strip = s => String(s == null ? '' : s)
-                     .replace(/[\s\uFEFF\u200B-\u200D\u2060]+/g, '');
+    .replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')
+    .replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)/g, '')
+    .replace(/[\x00-\x1F\x7F]/g, '')
+    .replace(/[\uFEFF\u200B-\u200D\u2060]/g, '')
+    .replace(/\s+/g, '');
 
-  /*  FIX #5: CRC16/CCITT-FALSE atas byte UTF-8, bukan charCodeAt  */
+  /* ============================================================
+     CRC16/CCITT-FALSE — byte UTF-8
+     ============================================================ */
   function crc16(str){
     const bytes = new TextEncoder().encode(str);
     let c = 0xFFFF;
@@ -338,14 +385,14 @@
   const crcOk = s => s.length >= 8 && crc16(s.slice(0, -4)) === s.slice(-4).toUpperCase();
 
   /* ============================================================
-     PARSER TLV DENGAN VALIDASI STRUKTUR (FIX #4)
+     PARSER TLV — validasi lengkap
      ============================================================ */
   function parsePayload(s){
     if (!s) throw new Error('payload kosong');
     if (!/^\d{4}$/.test(s.slice(0, 4)))
-      throw new Error('bukan TLV — 4 karakter pertama harus 4 digit, dapat "' + s.slice(0, 4) + '"');
+      throw new Error('bukan TLV — 4 karakter pertama harus 4 digit angka, dapat "' + s.slice(0, 4) + '"');
 
-    const out = [];
+    const out  = [];
     const seen = new Set();
     let i = 0;
 
@@ -356,16 +403,25 @@
       const tag  = s.substr(i, 2);
       const lenS = s.substr(i + 2, 2);
       if (!/^\d{2}$/.test(tag) || !/^\d{2}$/.test(lenS))
-        throw new Error('tag tidak valid di posisi ' + i + ' — baca "' + s.substr(i, 4) + '"');
+        throw new Error('tag tidak valid di posisi ' + i + ' — baca "' + s.substr(i, 4)
+                      + '" (tag & panjang masing-masing harus 2 digit angka)');
 
       const len = parseInt(lenS, 10);
       const val = s.substr(i + 4, len);
       if (val.length !== len)
-        throw new Error('panjang tag ' + tag + ' salah — tertulis ' + len +
-                        ', tersedia ' + val.length);
+        throw new Error('panjang tag ' + tag + ' salah — tertulis ' + len
+                      + ', tersedia ' + val.length);
 
       if (seen.has(tag))
-        throw new Error('tag ' + tag + ' muncul dua kali');
+        throw new Error('tag ' + tag + ' muncul dua kali di posisi ' + i);
+
+      if (tag === '63'){
+        if (i + 4 + len !== s.length)
+          throw new Error('tag 63 (CRC) harus paling akhir — ada '
+                        + (s.length - (i + 4 + len)) + ' karakter sisa setelahnya');
+        if (len !== 4)
+          throw new Error('nilai tag 63 harus 4 karakter, tertulis ' + len);
+      }
 
       seen.add(tag);
       out.push({ tag, val });
@@ -378,37 +434,27 @@
     if (out[0].val !== '01')
       throw new Error('nilai tag 00 harus "01", dapat "' + out[0].val + '"');
 
-    const crcTag = out.find(t => t.tag === '63');
-    if (crcTag){
-      if (out[out.length - 1].tag !== '63')
-        throw new Error('tag 63 (CRC) harus di posisi paling akhir');
-      if (crcTag.val.length !== 4)
-        throw new Error('nilai tag 63 harus 4 karakter');
-    }
-
     return out;
   }
 
   /* ============================================================
-     COMPOSER TLV (FIX #2 + urutan numerik)
+     COMPOSER TLV
      ============================================================ */
   function compose(tags){
     const map = new Map();
     for (const t of tags) if (!map.has(t.tag)) map.set(t.tag, t.val);
 
-    map.delete('63');  // CRC selalu dihitung ulang
+    map.delete('63');
 
-    // Nama merchant: kalau field diisi → pakai field; kalau kosong → PERTAHANKAN tag 59 asli
     const nm = mnameEl.value.trim();
     if (nm) map.set('59', nm);
 
-    // Nominal
     const amt = String(bayarEl.value || '').replace(/\D/g, '');
     if (amt){
       if (amt.length > 13) throw new Error('nominal maksimal 13 digit');
       map.set('54', amt);
     } else {
-      map.delete('54');  // kosong = QR statis tanpa nominal
+      map.delete('54');
     }
 
     const warnings = [];
@@ -418,7 +464,6 @@
     if (map.get('01') === '12' && !map.has('54'))
       warnings.push('tag 01 = 12 (dinamis) tapi tag 54 (nominal) kosong');
 
-    // Susun ulang berurutan numerik (00 → 63)
     const keys = Array.from(map.keys()).sort((a, b) => Number(a) - Number(b));
     let body = keys.map(k => k + pad2(String(map.get(k)).length) + map.get(k)).join('');
     body += '6304';
@@ -426,13 +471,74 @@
   }
 
   /* ============================================================
-     RENDER QR DENGAN PESAN ERROR JELAS
+     HEX DUMP di sekitar posisi error
+     ============================================================ */
+  function hexDumpAround(s, pos, span){
+    span = span || 12;
+    const start = Math.max(0, pos - span);
+    const end   = Math.min(s.length, pos + span);
+    let hex = '';
+    for (let i = start; i < end; i++){
+      const c = s.charCodeAt(i);
+      const h = ('0' + c.toString(16)).slice(-2);
+      const isMark = (i >= pos && i < pos + 4);
+      hex += isMark ? '[' + h + ']' : h + ' ';
+    }
+    const before = s.slice(start, pos);
+    const here   = s.slice(pos, pos + 4);
+    const after  = s.slice(pos + 4, end);
+    const textLine = (start > 0 ? '…' : '') + before + '❰' + here + '❱' + after + (end < s.length ? '…' : '');
+    return { hex: hex.trim(), text: textLine };
+  }
+
+  /* ============================================================
+     ERROR BOX
+     ============================================================ */
+  function showError(msg, raw){
+    let ctxHtml = '';
+    const pm = msg.match(/posisi (\d+)/);
+    if (pm && raw){
+      const pos = parseInt(pm[1], 10);
+      const d = hexDumpAround(raw, pos, 12);
+      ctxHtml =
+        '<div class="ctx">'
+        + '<div style="color:var(--muted);margin-bottom:4px">Konteks (❰…❱ = 4 karakter yang bermasalah):</div>'
+        + '<div>' + esc(d.text) + '</div>'
+        + '<div style="color:var(--muted);margin-top:4px">Hex:</div>'
+        + '<div>' + esc(d.hex) + '</div>'
+        + '</div>';
+    }
+    statusEl.innerHTML =
+      '<div class="err-box">'
+      + '<div class="title">⚠ Payload tidak terbaca</div>'
+      + '<div class="msg">' + esc(msg) + '</div>'
+      + ctxHtml
+      + '<div class="hint">Kemungkinan ada karakter aneh (ANSI, spasi tersembunyi, dsb.) '
+      + 'Coba <b>Clear</b> lalu tempel ulang, atau <b>Paste</b> untuk auto-bersih.</div>'
+      + '</div>';
+  }
+
+  /* ============================================================
+     PLACEHOLDER QR
+     ============================================================ */
+  function showPlaceholder(title, subtitle){
+    qrEl.innerHTML =
+      '<div class="qr-empty"><b>' + esc(title) + '</b>' + esc(subtitle) + '</div>';
+    bannerEl.textContent = '—';
+    banner2El.textContent = '';
+    shownameEl.innerHTML = '<span class="mut">' + esc(subtitle) + '</span>';
+    activePayloadEl.value = '';
+  }
+
+  /* ============================================================
+     DRAW QR
      ============================================================ */
   function drawQR(text){
     qrEl.innerHTML = '';
     if (typeof QRCode === 'undefined'){
-      qrEl.innerHTML = '<div style="color:#111;font-size:12px;padding:18px;text-align:center">'
-                     + 'Library QR belum termuat.<br>Cek koneksi lalu muat ulang.</div>';
+      qrEl.innerHTML =
+        '<div style="color:#111;font-size:12px;padding:18px;text-align:center">'
+        + 'Library QR belum termuat.<br>Cek koneksi lalu muat ulang.</div>';
       onlinePill.textContent = 'no-qrlib';
       return false;
     }
@@ -445,8 +551,9 @@
       });
       return true;
     }catch(err){
-      qrEl.innerHTML = '<div style="color:#b00;font-size:12px;padding:18px;text-align:center">'
-                     + 'QR gagal dibuat:<br>' + esc(err && err.message || err) + '</div>';
+      qrEl.innerHTML =
+        '<div style="color:#b00;font-size:12px;padding:18px;text-align:center">'
+        + 'QR gagal dibuat:<br>' + esc(err && err.message || err) + '</div>';
       return false;
     }
   }
@@ -461,20 +568,20 @@
     tagsEl.innerHTML = '';
 
     if (!raw){
-      statusEl.innerHTML = '<span class="mut">Scan, pilih galeri, atau tempel payload untuk mulai.</span>';
-      outEl.classList.add('hidden');
-      qrEl.innerHTML = '';
-      activePayloadEl.value = '';
+      statusEl.innerHTML =
+        '<span class="mut">Scan, pilih galeri, atau tempel payload untuk mulai. '
+        + 'QR akan muncul di kotak putih di bawah.</span>';
+      showPlaceholder('QR akan muncul di sini', 'Tempel payload QRIS untuk memulai.');
+      wasValid = false;
       return;
     }
 
     let tags;
     try { tags = parsePayload(raw); }
     catch (err){
-      statusEl.innerHTML = '<span class="err">Payload tidak terbaca: ' + esc(err.message) + '</span>';
-      outEl.classList.add('hidden');
-      qrEl.innerHTML = '';
-      activePayloadEl.value = '';
+      showError(err.message, raw);
+      showPlaceholder('Payload tidak valid', 'Perbaiki payload untuk melihat QR.');
+      wasValid = false;
       return;
     }
 
@@ -487,9 +594,9 @@
     }
 
     let s = crcOk(raw)
-      ? '<span class="ok">CRC sumber valid.</span>'
-      : '<span class="err">CRC sumber tidak cocok — akan dihitung ulang.</span>';
-    if (map['01'] === '12') s += ' <span class="err">QR dinamis.</span>';
+      ? '<span class="ok">✓ CRC sumber valid.</span>'
+      : '<span class="err">✗ CRC sumber tidak cocok (akan dihitung ulang).</span>';
+    if (map['01'] === '12') s += ' <span class="err">Dinamis.</span>';
     if (merchant)           s += ' <span class="ok">Merchant: ' + esc(merchant) + '</span>';
     statusEl.innerHTML = s;
 
@@ -504,21 +611,21 @@
     let result;
     try { result = compose(tags); }
     catch (err){
-      statusEl.innerHTML = '<span class="err">Gagal menyusun QRIS: ' + esc(err.message) + '</span>';
-      outEl.classList.add('hidden');
-      qrEl.innerHTML = '';
-      activePayloadEl.value = '';
+      showError('gagal menyusun QRIS: ' + err.message, raw);
+      showPlaceholder('Gagal menyusun', err.message);
+      wasValid = false;
       return;
     }
 
     if (result.warnings.length)
-      statusEl.innerHTML += '<br><span class="err">Peringatan: '
-                          + esc(result.warnings.join('; ')) + '</span>';
+      statusEl.innerHTML +=
+        '<br><span class="err" style="font-size:11px">Peringatan: '
+        + esc(result.warnings.join('; ')) + '</span>';
 
     const final = result.payload;
-    const amt = bayarEl.value, pk = Number(paketEl.value || 0);
+    const amt   = bayarEl.value;
+    const pk    = Number(paketEl.value || 0);
 
-    outEl.classList.remove('hidden');
     bannerEl.textContent = amt ? 'Bayar ' + rp(amt) : 'Nominal bebas';
     banner2El.textContent = (pk && amt)
       ? 'untuk paket ' + rp(pk) + ' · hemat ' + rp(Math.max(pk - Number(amt), 0))
@@ -531,6 +638,18 @@
 
     drawQR(final);
     activePayloadEl.value = final;
+
+    if (!wasValid){
+      wasValid = true;
+      setTimeout(() => {
+        try {
+          const rect = outEl.getBoundingClientRect();
+          if (rect.top < 0 || rect.top > window.innerHeight - 250){
+            outEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        } catch (e) { /* abaikan */ }
+      }, 80);
+    }
 
     localStorage.setItem('qk_cur', JSON.stringify({
       broker: brokerEl.value, src: raw,
@@ -561,7 +680,7 @@
   }
 
   /* ============================================================
-     LOG — statistik, filter, tambah, hapus, tandai
+     LOG
      ============================================================ */
   function renderLog(){
     const total = logs.length;
@@ -581,7 +700,7 @@
     }
 
     let filtered = logs.slice().reverse();
-    if (logFilter === 'ok')      filtered = filtered.filter(l => l.status === 'ok');
+    if (logFilter === 'ok')           filtered = filtered.filter(l => l.status === 'ok');
     else if (logFilter === 'gagal')   filtered = filtered.filter(l => l.status === 'gagal');
     else if (logFilter === 'pending') filtered = filtered.filter(l => !l.status);
 
@@ -591,7 +710,7 @@
     }
 
     logEl.innerHTML = filtered.map(l => {
-      const cls = l.status === 'ok' ? 'ok' : l.status === 'gagal' ? 'err' : 'mut';
+      const cls   = l.status === 'ok' ? 'ok' : l.status === 'gagal' ? 'err' : 'mut';
       const label = l.status === 'ok' ? 'tembus' : l.status === 'gagal' ? 'gagal' : 'pending';
       return '<div class="log-item">'
         + '<div class="grow">'
@@ -621,11 +740,10 @@
       return false;
     }
 
-    const key = raw.slice(-8) + '|' + pk + '|' + by;
-    const now = Date.now();
+    const key  = raw.slice(-8) + '|' + pk + '|' + by;
+    const now  = Date.now();
     const last = logs.length ? logs[logs.length - 1] : null;
 
-    // skip duplikat dalam 60 detik kecuali dipaksa
     if (!force && last && last.key === key && last.time && (now - last.time < 60000)) return false;
 
     logs.push({
@@ -633,17 +751,13 @@
       key: key,
       time: now,
       broker: brokerEl.value.trim() || 'tanpa nama',
-      paket: pk,
-      bayar: by,
-      status: '',
+      paket: pk, bayar: by, status: '',
       ts: new Date().toLocaleString('id-ID', {
         day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
       })
     });
 
-    // simpan maksimal 500 entri biar localStorage tidak penuh
     if (logs.length > 500) logs = logs.slice(-500);
-
     localStorage.setItem('qk_log', JSON.stringify(logs));
     renderLog();
 
@@ -662,18 +776,13 @@
 
   logEl.addEventListener('click', e => {
     const t = e.target;
-    const ok  = t.dataset.ok;
-    const no  = t.dataset.no;
-    const del = t.dataset.del;
+    const ok = t.dataset.ok, no = t.dataset.no, del = t.dataset.del;
     if (!ok && !no && !del) return;
 
-    if (ok){
-      logs = logs.map(l => l.id === ok ? Object.assign({}, l, { status: 'ok' }) : l);
-    } else if (no){
-      logs = logs.map(l => l.id === no ? Object.assign({}, l, { status: 'gagal' }) : l);
-    } else if (del){
-      logs = logs.filter(l => l.id !== del);
-    }
+    if (ok)       logs = logs.map(l => l.id === ok ? Object.assign({}, l, { status: 'ok' }) : l);
+    else if (no)  logs = logs.map(l => l.id === no ? Object.assign({}, l, { status: 'gagal' }) : l);
+    else if (del) logs = logs.filter(l => l.id !== del);
+
     localStorage.setItem('qk_log', JSON.stringify(logs));
     renderLog();
   });
@@ -698,7 +807,7 @@
   };
 
   /* ============================================================
-     SCAN (kamera & galeri)
+     SCAN
      ============================================================ */
   function applyPayload(text, from){
     const val = strip(text);
@@ -707,7 +816,7 @@
       return;
     }
     src.value = val;
-    scanStatus.innerHTML = '<span class="ok">Berhasil dari ' + esc(from || 'scan') + '. Payload terisi.</span>';
+    scanStatus.innerHTML = '<span class="ok">✓ Berhasil dari ' + esc(from || 'scan') + '. Payload terisi.</span>';
     render(true);
   }
 
@@ -753,7 +862,6 @@
     scanBox.innerHTML = '';
   }
 
-  /*  FIX #6: scan galeri — elemen harus tampil dulu  */
   async function scanFromGallery(file){
     if (!file) return;
     if (typeof Html5Qrcode === 'undefined'){
@@ -792,6 +900,23 @@
 
   $('btnScan').onclick     = startScan;
   $('btnStopScan').onclick = stopScan;
+
+  $('btnPaste').onclick = async () => {
+    try{
+      const text = await navigator.clipboard.readText();
+      if (!text || !text.trim()){
+        scanStatus.innerHTML = '<span class="err">Clipboard kosong.</span>';
+        return;
+      }
+      const clean = strip(text);
+      src.value = clean;
+      scanStatus.innerHTML = '<span class="ok">✓ Berhasil paste. Payload terisi.</span>';
+      render(true);
+    }catch(e){
+      scanStatus.innerHTML = '<span class="err">Browser menolak akses clipboard. Tempel manual (Ctrl+V) di kotak payload.</span>';
+    }
+  };
+
   $('btnClear').onclick    = () => {
     src.value = ''; mnameEl.value = ''; lastAutoMerchant = '';
     stopScan(); render(false); scanStatus.textContent = '';
@@ -838,7 +963,8 @@
   };
 
   $('copy').onclick = async () => {
-    const q = qrEl.querySelector('canvas'); if (!q) return;
+    const q = qrEl.querySelector('canvas');
+    if (!q){ statusEl.innerHTML = '<span class="err">Belum ada QR untuk disalin.</span>'; return; }
     try{
       const img = new Image(); img.src = q.toDataURL();
       await new Promise(r => img.onload = r);
@@ -868,7 +994,6 @@
     a.click();
   };
 
-  /*  FIX #7: payload di-escape via JSON.stringify  */
   $('big').onclick = () => {
     const raw = strip(src.value); if (!raw) return;
     let tags;
@@ -903,7 +1028,7 @@
   };
 
   /* ============================================================
-     TOOLS — payload aktif, validasi, preset, reset
+     TOOLS
      ============================================================ */
   $('copyPayload').onclick = async () => {
     const text = activePayloadEl.value.trim();
@@ -916,7 +1041,6 @@
       $('copyPayload').textContent = 'Tersalin ✓';
       setTimeout(() => $('copyPayload').textContent = 'Salin payload', 1200);
     }catch(e){
-      // fallback: pilih semua supaya user bisa Ctrl+C
       activePayloadEl.select();
       document.execCommand('copy');
       $('copyPayload').textContent = 'Tersalin (fallback)';
@@ -930,7 +1054,7 @@
 
     let tags;
     try { tags = parsePayload(raw); }
-    catch (e){ return { ok: false, msg: e.message }; }
+    catch (e){ return { ok: false, msg: e.message, raw: raw }; }
 
     const map = {};
     tags.forEach(t => { if (!(t.tag in map)) map[t.tag] = t.val; });
@@ -943,12 +1067,8 @@
       warnings.push('dinamis (01=12) tapi nominal (54) kosong');
 
     return {
-      ok: true,
-      crc: crcOk(raw),
-      count: tags.length,
-      merchant: map['59'] || '',
-      tipe: map['01'] || '',
-      nominal: map['54'] || '',
+      ok: true, crc: crcOk(raw), count: tags.length,
+      merchant: map['59'] || '', tipe: map['01'] || '', nominal: map['54'] || '',
       warnings: warnings
     };
   }
@@ -957,6 +1077,20 @@
     const r = validatePayload(validateInput.value);
     if (!r.ok){
       validateResult.innerHTML = '<div class="err">✗ ' + esc(r.msg) + '</div>';
+      if (r.raw){
+        const pm = r.msg.match(/posisi (\d+)/);
+        if (pm){
+          const d = hexDumpAround(r.raw, parseInt(pm[1], 10), 16);
+          validateResult.innerHTML +=
+            '<div style="margin-top:8px;padding:8px;background:var(--bg);border-radius:6px;'
+            + 'font-family:ui-monospace,monospace;font-size:10px;word-break:break-all;color:var(--muted)">'
+            + '<div style="color:var(--muted);margin-bottom:4px">Konteks:</div>'
+            + '<div>' + esc(d.text) + '</div>'
+            + '<div style="margin-top:4px">Hex:</div>'
+            + '<div>' + esc(d.hex) + '</div>'
+            + '</div>';
+        }
+      }
       return;
     }
     let html = '<div class="ok">✓ Struktur TLV valid (' + r.count + ' tag)</div>';
@@ -968,6 +1102,29 @@
     if (r.merchant) html += '<div class="mut">Merchant: ' + esc(r.merchant) + '</div>';
     if (r.warnings.length)
       html += '<div class="err">Peringatan: ' + esc(r.warnings.join('; ')) + '</div>';
+    validateResult.innerHTML = html;
+  };
+
+  $('btnHex').onclick = () => {
+    const raw = strip(validateInput.value);
+    if (!raw){
+      validateResult.innerHTML = '<div class="err">Tempel payload dulu.</div>';
+      return;
+    }
+    let html = '<div style="font-family:ui-monospace,monospace;font-size:10px;line-height:1.6;'
+             + 'background:var(--bg);padding:8px;border-radius:6px;word-break:break-all">';
+    for (let off = 0; off < raw.length; off += 32){
+      const chunk = raw.slice(off, off + 32);
+      let hex = '', txt = '';
+      for (let i = 0; i < chunk.length; i++){
+        const c = chunk.charCodeAt(i);
+        hex += ('0' + c.toString(16)).slice(-2) + ' ';
+        txt += (c < 0x20 || c > 0x7E) ? '.' : chunk[i];
+      }
+      html += '<div style="color:var(--muted)">' + String(off).padStart(4, '0') + '  '
+           + hex.trim().padEnd(95, ' ') + '  ' + esc(txt) + '</div>';
+    }
+    html += '</div>';
     validateResult.innerHTML = html;
   };
 
@@ -1009,7 +1166,9 @@
       localStorage.setItem('qk_presets', JSON.stringify(presets));
       renderPresets();
       alert('Impor selesai: ' + a.length + ' preset ditambahkan.');
-    }catch(e){ alert('JSON tidak valid.'); }
+    }catch(e){
+      alert('JSON tidak valid.');
+    }
   };
 
   $('resetAll').onclick = () => {
