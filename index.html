@@ -40,7 +40,6 @@
   }
   button:active{transform:scale(.98);opacity:.92}
   button.pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
-  button.ok{background:var(--ok);border-color:var(--ok);color:#062}
   button.full{width:100%}
   .row{display:flex;gap:8px;flex-wrap:wrap}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -96,12 +95,11 @@
 <div class="title-row">
   <div>
     <h1>QRIS kit</h1>
-    <div class="sub">Scan / tempel QRIS · ubah nominal · ambil QR bayar</div>
+    <div class="sub">Scan / galeri / tempel QRIS · ubah nominal · ambil QR bayar</div>
   </div>
   <div class="pill" id="onlinePill">ready</div>
 </div>
 
-<!-- ===== SECTION: HOME / BUAT QR ===== -->
 <section id="sec-home" class="sec active">
   <div class="panel">
     <div class="row" style="align-items:center">
@@ -117,14 +115,16 @@
 
     <label style="margin-top:10px">Payload QRIS</label>
     <div class="row" style="margin-bottom:8px">
-      <button id="btnScan" class="pri" type="button">📷 Scan QRIS</button>
+      <button id="btnScan" class="pri" type="button">📷 Scan</button>
+      <button id="btnGallery" type="button">🖼️ Galeri</button>
       <button id="btnStopScan" type="button">Stop</button>
       <button id="btnClear" type="button">Clear</button>
     </div>
+    <input id="fileGallery" type="file" accept="image/*" capture="environment" class="hidden">
     <div id="scanBox" class="hidden"></div>
     <div id="scanStatus"></div>
 
-    <textarea id="src" rows="3" spellcheck="false" placeholder="hasil scan / tempel payload di sini" style="margin-top:8px"></textarea>
+    <textarea id="src" rows="3" spellcheck="false" placeholder="hasil scan / galeri / tempel payload di sini" style="margin-top:8px"></textarea>
 
     <div class="grid2" style="margin-top:10px">
       <div>
@@ -137,10 +137,10 @@
       </div>
     </div>
     <div style="margin-top:10px">
-      <label for="mname">Nama merchant (opsional)</label>
-      <input id="mname" placeholder="ikut asli">
+      <label for="mname">Nama merchant (otomatis dari QR)</label>
+      <input id="mname" placeholder="akan terisi otomatis">
     </div>
-    <div id="status" class="stat" style="margin-top:10px">Scan atau tempel payload untuk mulai.</div>
+    <div id="status" class="stat" style="margin-top:10px">Scan, pilih galeri, atau tempel payload untuk mulai.</div>
   </div>
 
   <div id="out" class="panel hidden">
@@ -159,7 +159,6 @@
   </div>
 </section>
 
-<!-- ===== SECTION: LOG ===== -->
 <section id="sec-log" class="sec">
   <div class="panel">
     <div class="row" style="justify-content:space-between">
@@ -170,7 +169,6 @@
   </div>
 </section>
 
-<!-- ===== SECTION: TOOLS ===== -->
 <section id="sec-tools" class="sec">
   <div class="panel">
     <strong style="font-size:13px">Ekspor / impor preset</strong>
@@ -180,14 +178,12 @@
     </div>
     <textarea id="json" rows="5" placeholder="JSON preset" style="margin-top:8px"></textarea>
   </div>
-
   <details open>
     <summary>Struktur tag</summary>
     <div id="tags" style="margin-top:8px;border:1px solid var(--line);border-radius:8px;overflow:hidden"></div>
   </details>
 </section>
 
-<!-- ===== SECTION: INFO ===== -->
 <section id="sec-info" class="sec">
   <div class="panel">
     <strong style="font-size:13px">Checklist sebelum bayar</strong>
@@ -203,11 +199,10 @@
     </div>
   </div>
   <div class="panel">
-    <div class="stat">Tips scan: izinkan kamera di Chrome. Arahkan ke QR QRIS sampai payload muncul otomatis.</div>
+    <div class="stat">Tips: pakai Scan untuk kamera, atau Galeri untuk foto QRIS yang sudah disimpan. Nama merchant (tag 59) terisi otomatis.</div>
   </div>
 </section>
 
-<!-- BOTTOM NAV -->
 <nav class="nav">
   <button type="button" class="active" data-sec="sec-home">Home</button>
   <button type="button" data-sec="sec-log">Log</button>
@@ -224,12 +219,13 @@
   const src=$('src'),paketEl=$('paket'),bayarEl=$('bayar'),mnameEl=$('mname'),brokerEl=$('broker');
   const statusEl=$('status'),outEl=$('out'),qrEl=$('qr'),tagsEl=$('tags'),
         bannerEl=$('banner'),banner2El=$('banner2'),shownameEl=$('showname'),logEl=$('log'),statEl=$('stat');
-  const scanBox=$('scanBox'),scanStatus=$('scanStatus'),onlinePill=$('onlinePill');
+  const scanBox=$('scanBox'),scanStatus=$('scanStatus'),onlinePill=$('onlinePill'),fileGallery=$('fileGallery');
 
   let presets=JSON.parse(localStorage.getItem('qk_presets')||'[]');
   let logs=JSON.parse(localStorage.getItem('qk_log')||'[]');
   let html5Qr=null;
   let scanning=false;
+  let lastAutoMerchant='';
 
   const rp=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
   const dig=el=>{el.value=String(el.value||'').replace(/[^\d]/g,'')};
@@ -261,7 +257,6 @@
   const build=t=>t.map(x=>x.tag+pad(x.val.length)+x.val).join('');
   const crcOk=s=>s.length>=8 && crc16(s.slice(0,-4))===s.slice(-4);
 
-  // ===== NAV =====
   function showSec(id){
     document.querySelectorAll('.sec').forEach(el=>el.classList.toggle('active', el.id===id));
     document.querySelectorAll('.nav button').forEach(btn=>btn.classList.toggle('active', btn.dataset.sec===id));
@@ -306,12 +301,23 @@
     return b+crc16(b);
   }
 
-  function render(){
+  function applyPayload(text, from){
+    const val=strip(text);
+    if(!val){
+      scanStatus.innerHTML='<span class="err">QR tidak terbaca / kosong.</span>';
+      return;
+    }
+    src.value=val;
+    scanStatus.innerHTML='<span class="ok">Berhasil dari '+(from||'scan')+'. Payload terisi.</span>';
+    render(true);
+  }
+
+  function render(autoMerchant){
     dig(paketEl); dig(bayarEl);
     const raw=strip(src.value);
     tagsEl.innerHTML='';
     if(!raw){
-      statusEl.innerHTML='<span class="mut">Scan atau tempel payload untuk mulai.</span>';
+      statusEl.innerHTML='<span class="mut">Scan, pilih galeri, atau tempel payload untuk mulai.</span>';
       outEl.classList.add('hidden');
       return;
     }
@@ -323,14 +329,25 @@
       return;
     }
     const map={}; tags.forEach(t=>{ if(!(t.tag in map)) map[t.tag]=t.val; });
+
+    // Nama merchant otomatis dari tag 59
+    const merchant=map['59']||'';
+    if(autoMerchant || !mnameEl.value.trim() || mnameEl.value.trim()===lastAutoMerchant){
+      if(merchant){
+        mnameEl.value=merchant;
+        lastAutoMerchant=merchant;
+      }
+    }
+
     const dyn=map['01']==='12';
     let s=crcOk(raw)?'<span class="ok">CRC valid.</span>':'<span class="err">CRC sumber tidak cocok, tetap diproses ulang.</span>';
     if(dyn) s+=' <span class="err">Dinamis: pakai QR hasil ini sebagai QR baru.</span>';
+    if(merchant) s+=' <span class="ok">Merchant: '+esc(merchant)+'</span>';
     statusEl.innerHTML=s;
 
     tagsEl.innerHTML=tags.map(t=>{
-      const hi=t.tag==='54'||t.tag==='63';
-      const c=t.tag==='54'?'style="color:var(--pri)"':'';
+      const hi=t.tag==='54'||t.tag==='59'||t.tag==='63';
+      const c=(t.tag==='54'||t.tag==='59')?'style="color:var(--pri)"':'';
       return '<div class="'+(hi?'hi':'')+'"><span>'+t.tag+'</span><span>'+(L[t.tag]||'—')+'</span><span '+c+'>'+(esc(t.val)||'∅')+'</span></div>';
     }).join('');
 
@@ -355,7 +372,6 @@
     localStorage.setItem('qk_cur',JSON.stringify({broker:brokerEl.value,src:raw,paket:paketEl.value,bayar:bayarEl.value,mname:mnameEl.value}));
   }
 
-  // ===== SCANNER =====
   async function startScan(){
     if(scanning) return;
     if(typeof Html5Qrcode==='undefined'){
@@ -373,11 +389,7 @@
         {facingMode:'environment'},
         {fps:10, qrbox:{width:250,height:250}},
         async (text)=>{
-          const val=strip(text);
-          if(!val) return;
-          src.value=val;
-          scanStatus.innerHTML='<span class="ok">QR berhasil dibaca.</span>';
-          render();
+          applyPayload(text, 'kamera');
           await stopScan();
         },
         ()=>{}
@@ -386,7 +398,7 @@
     }catch(e){
       scanning=false;
       scanBox.classList.add('hidden');
-      scanStatus.innerHTML='<span class="err">Kamera gagal: izinkan kamera di browser / pakai HTTPS.</span>';
+      scanStatus.innerHTML='<span class="err">Kamera gagal: izinkan kamera di browser.</span>';
     }
   }
 
@@ -401,17 +413,39 @@
     html5Qr=null;
     scanBox.classList.add('hidden');
     scanBox.innerHTML='';
-    if(scanStatus.textContent.indexOf('berhasil')===-1){
-      scanStatus.textContent='';
+  }
+
+  async function scanFromGallery(file){
+    if(!file) return;
+    if(typeof Html5Qrcode==='undefined'){
+      scanStatus.innerHTML='<span class="err">Library scan gagal load. Cek internet.</span>';
+      return;
+    }
+    await stopScan();
+    scanStatus.textContent='Membaca gambar...';
+    try{
+      const scanner=new Html5Qrcode('scanBox');
+      const text=await scanner.scanFile(file, true);
+      applyPayload(text, 'galeri');
+      try{ await scanner.clear(); }catch(e){}
+    }catch(e){
+      scanStatus.innerHTML='<span class="err">Gagal baca QR di gambar. Pastikan foto jelas & tidak potong.</span>';
     }
   }
 
-  // ===== EVENTS =====
-  [src,paketEl,bayarEl,mnameEl,brokerEl].forEach(el=>el.addEventListener('input',render));
+  [src,paketEl,bayarEl,mnameEl,brokerEl].forEach(el=>{
+    el.addEventListener('input',()=>render(false));
+  });
 
   $('btnScan').onclick=startScan;
   $('btnStopScan').onclick=stopScan;
-  $('btnClear').onclick=()=>{src.value=''; stopScan(); render();};
+  $('btnClear').onclick=()=>{src.value=''; mnameEl.value=''; lastAutoMerchant=''; stopScan(); render(false); scanStatus.textContent='';};
+  $('btnGallery').onclick=()=>fileGallery.click();
+  fileGallery.addEventListener('change',async (e)=>{
+    const f=e.target.files && e.target.files[0];
+    fileGallery.value='';
+    if(f) await scanFromGallery(f);
+  });
 
   $('save').onclick=()=>{
     const raw=strip(src.value); if(!raw){ statusEl.innerHTML='<span class="err">Payload kosong.</span>'; return; }
@@ -432,8 +466,8 @@
 
   $('preset').onchange=()=>{
     const p=presets.find(x=>x.id===$('preset').value); if(!p) return;
-    brokerEl.value=p.broker; src.value=p.payload; mnameEl.value=p.mname||'';
-    render();
+    brokerEl.value=p.broker; src.value=p.payload; mnameEl.value=p.mname||''; lastAutoMerchant=p.mname||'';
+    render(true);
   };
 
   $('copy').onclick=async()=>{
@@ -507,7 +541,6 @@
     navigator.serviceWorker.register('sw.js').catch(()=>{});
   }
 
-  // boot
   renderPresets(); renderLog();
   const cur=localStorage.getItem('qk_cur');
   if(cur){
@@ -518,10 +551,10 @@
       paketEl.value=c.paket||'';
       bayarEl.value=c.bayar||'';
       mnameEl.value=c.mname||'';
+      lastAutoMerchant=c.mname||'';
     }catch(e){}
   }
-  render();
-
+  render(true);
   onlinePill.textContent = (typeof QRCode!=='undefined' ? 'ready' : 'no-qrlib');
 })();
 </script>
