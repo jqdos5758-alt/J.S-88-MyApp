@@ -1,4 +1,4 @@
-const CACHE = 'qris-v3';
+const CACHE = 'qris-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -34,7 +34,6 @@ self.addEventListener('fetch', e => {
       if (hit) return hit;
 
       return fetch(e.request).then(res => {
-        // hanya cache yang berhasil & bukan chrome-extension dll
         if (!res || res.status !== 200 || res.type === 'opaque') {
           return res;
         }
