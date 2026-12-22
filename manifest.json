@@ -2,20 +2,23 @@
   "name": "QRIS kit",
   "short_name": "QRIS kit",
   "description": "Generator QRIS untuk deposit, dengan preset broker dan catatan percobaan.",
+  "lang": "id",
+  "dir": "ltr",
+
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "portrait-primary",
+
   "background_color": "#0b0b0d",
   "theme_color": "#0b0b0d",
-  "lang": "id",
-  "dir": "ltr",
+
+  "categories": ["finance", "utilities"],
+  "prefer_related_applications": false,
+
   "icons": [
-    { "src": "ikon 192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "ikon 512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "ikon 512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ],
-  "screenshots": [
-    { "src": "ikon 512.png", "sizes": "512x512", "type": "image/png", "form_factor": "narrow" }
+    { "src": "ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
