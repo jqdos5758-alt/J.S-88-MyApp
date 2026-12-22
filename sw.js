@@ -5,7 +5,7 @@
    - Aset    : cache-first    → cepat & offline-friendly
    ============================================================ */
 
-const CACHE = 'qris-v9';   // ← NAIKAN tiap deploy versi baru (v9 → v10 → v11 dst.)
+const CACHE = 'qris-v10';   // ← NAIKAN tiap deploy versi baru (v9 → v10 → v11 dst.)
 
 const SHELL = [
   './',
