@@ -1,14 +1,12 @@
 /* ============================================================
    Service Worker — QRIS kit
    Strategi:
-   - HTML    : network-first  (selalu coba versi baru, fallback cache)
-   - Aset    : cache-first    (cepat & offline-friendly)
+   - HTML    : network-first  → selalu dapat versi terbaru saat online
+   - Aset    : cache-first    → cepat & offline-friendly
    ============================================================ */
 
-const CACHE = 'qris-v8';   // ← NAIKKAN tiap deploy versi baru
+const CACHE = 'qris-v9';   // ← NAIKAN tiap deploy versi baru (v9 → v10 → v11 dst.)
 
-// Shell WAJIB — kalau ada yang gagal, lebih baik install tetap jalan
-// dengan cache parsial daripada gagal total.
 const SHELL = [
   './',
   './index.html',
@@ -17,7 +15,6 @@ const SHELL = [
   './ikon-512.png'
 ];
 
-// CDN opsional — toleran offline
 const CDN = [
   'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
   'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js'
@@ -28,14 +25,14 @@ self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
 
-    // Shell: coba total, tapi kalau ada yang 404 tetap lanjut
+    // Shell: toleran — kalau satu 404, sisanya tetap ter-cache
     await Promise.allSettled(
       SHELL.map((url) => c.add(url).catch((err) => {
         console.warn('[SW] shell gagal:', url, err.message);
       }))
     );
 
-    // CDN: boleh gagal (offline saat install pertama)
+    // CDN: opsional, boleh gagal saat install offline
     await Promise.allSettled(
       CDN.map((url) => c.add(url).catch((err) => {
         console.warn('[SW] cdn skip:', url, err.message);
@@ -67,11 +64,10 @@ function isHTMLRequest(req) {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
 
-  // Skip non-GET & non-http(s) (chrome-extension, data:, dll.)
   if (req.method !== 'GET') return;
   if (!/^https?:/i.test(req.url)) return;
 
-  /* --- HTML: NETWORK-FIRST --- */
+  /* --- HTML: network-first --- */
   if (isHTMLRequest(req)) {
     e.respondWith((async () => {
       try {
@@ -93,32 +89,25 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  /* --- ASET LAIN: CACHE-FIRST --- */
+  /* --- aset lain: cache-first --- */
   e.respondWith((async () => {
     const hit = await caches.match(req);
     if (hit) return hit;
 
     try {
       const res = await fetch(req);
-
-      // Cache hanya respons yang aman: OK & bukan opaque
       if (res && res.status === 200 && res.type !== 'opaque') {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
       }
       return res;
     } catch {
-      // offline & belum pernah di-cache
-      return new Response('', {
-        status: 504,
-        statusText: 'Offline & tidak ada cache'
-      });
+      return new Response('', { status: 504, statusText: 'Offline & tidak ada cache' });
     }
   })());
 });
 
 /* ---------- PESAN DARI HALAMAN (opsional) ---------- */
-// Panggil dari index.html: navigator.serviceWorker.controller?.postMessage('SKIP_WAITING')
 self.addEventListener('message', (e) => {
   if (e.data === 'SKIP_WAITING') self.skipWaiting();
 });
