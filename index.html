@@ -120,7 +120,7 @@
       <button id="btnStopScan" type="button">Stop</button>
       <button id="btnClear" type="button">Clear</button>
     </div>
-    <input id="fileGallery" type="file" accept="image/*" capture="environment" class="hidden">
+    <input id="fileGallery" type="file" accept="image/*" class="hidden">
     <div id="scanBox" class="hidden"></div>
     <div id="scanStatus"></div>
 
@@ -330,7 +330,6 @@
     }
     const map={}; tags.forEach(t=>{ if(!(t.tag in map)) map[t.tag]=t.val; });
 
-    // Nama merchant otomatis dari tag 59
     const merchant=map['59']||'';
     if(autoMerchant || !mnameEl.value.trim() || mnameEl.value.trim()===lastAutoMerchant){
       if(merchant){
