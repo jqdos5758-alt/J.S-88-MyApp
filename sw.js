@@ -1,46 +1,124 @@
-const CACHE = 'qris-v7';
-const ASSETS = [
+/* ============================================================
+   Service Worker — QRIS kit
+   Strategi:
+   - HTML    : network-first  (selalu coba versi baru, fallback cache)
+   - Aset    : cache-first    (cepat & offline-friendly)
+   ============================================================ */
+
+const CACHE = 'qris-v8';   // ← NAIKKAN tiap deploy versi baru
+
+// Shell WAJIB — kalau ada yang gagal, lebih baik install tetap jalan
+// dengan cache parsial daripada gagal total.
+const SHELL = [
   './',
   './index.html',
   './manifest.json',
-  './ikon 192.png',
-  './ikon 512.png',
+  './ikon-192.png',
+  './ikon-512.png'
+];
+
+// CDN opsional — toleran offline
+const CDN = [
   'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
   'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js'
 ];
 
-self.addEventListener('install', e => {
-  e.waitUntil(
-    caches.open(CACHE)
-      .then(c => c.addAll(ASSETS))
-      .then(() => self.skipWaiting())
-      .catch(err => console.log('SW install error', err))
-  );
+/* ---------- INSTALL ---------- */
+self.addEventListener('install', (e) => {
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+
+    // Shell: coba total, tapi kalau ada yang 404 tetap lanjut
+    await Promise.allSettled(
+      SHELL.map((url) => c.add(url).catch((err) => {
+        console.warn('[SW] shell gagal:', url, err.message);
+      }))
+    );
+
+    // CDN: boleh gagal (offline saat install pertama)
+    await Promise.allSettled(
+      CDN.map((url) => c.add(url).catch((err) => {
+        console.warn('[SW] cdn skip:', url, err.message);
+      }))
+    );
+
+    await self.skipWaiting();
+  })());
 });
 
-self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys()
-      .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+/* ---------- ACTIVATE ---------- */
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(
+      keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))
+    );
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+/* ---------- FETCH ---------- */
+function isHTMLRequest(req) {
+  return req.mode === 'navigate'
+      || (req.headers.get('accept') || '').includes('text/html')
+      || /\.html?($|\?)/i.test(req.url);
+}
 
-  e.respondWith(
-    caches.match(e.request).then(hit => {
-      if (hit) return hit;
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
 
-      return fetch(e.request).then(res => {
-        if (!res || res.status !== 200 || res.type === 'opaque') {
-          return res;
+  // Skip non-GET & non-http(s) (chrome-extension, data:, dll.)
+  if (req.method !== 'GET') return;
+  if (!/^https?:/i.test(req.url)) return;
+
+  /* --- HTML: NETWORK-FIRST --- */
+  if (isHTMLRequest(req)) {
+    e.respondWith((async () => {
+      try {
+        const res = await fetch(req);
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
         }
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
         return res;
-      }).catch(() => caches.match('./index.html'));
-    })
-  );
+      } catch {
+        return (await caches.match(req))
+            || (await caches.match('./index.html'))
+            || new Response('Offline & belum ada cache.', {
+                 status: 503,
+                 headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+               });
+      }
+    })());
+    return;
+  }
+
+  /* --- ASET LAIN: CACHE-FIRST --- */
+  e.respondWith((async () => {
+    const hit = await caches.match(req);
+    if (hit) return hit;
+
+    try {
+      const res = await fetch(req);
+
+      // Cache hanya respons yang aman: OK & bukan opaque
+      if (res && res.status === 200 && res.type !== 'opaque') {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+      }
+      return res;
+    } catch {
+      // offline & belum pernah di-cache
+      return new Response('', {
+        status: 504,
+        statusText: 'Offline & tidak ada cache'
+      });
+    }
+  })());
+});
+
+/* ---------- PESAN DARI HALAMAN (opsional) ---------- */
+// Panggil dari index.html: navigator.serviceWorker.controller?.postMessage('SKIP_WAITING')
+self.addEventListener('message', (e) => {
+  if (e.data === 'SKIP_WAITING') self.skipWaiting();
 });
