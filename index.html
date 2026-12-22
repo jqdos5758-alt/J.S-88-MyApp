@@ -31,6 +31,7 @@
     width:100%;background:var(--input);color:var(--fg);
     border:1px solid var(--line);border-radius:10px;
     padding:11px;font:14px inherit;outline:none;
+    font-family:inherit;
   }
   input:focus,textarea:focus{border-color:var(--pri)}
   textarea{font-family:ui-monospace,monospace;font-size:11px;resize:vertical}
@@ -47,23 +48,19 @@
   .hidden{display:none!important}
   #out{display:grid;grid-template-columns:190px 1fr;gap:14px;align-items:start}
   @media(max-width:430px){#out{grid-template-columns:1fr}}
-  #qrwrap{background:#fff;border-radius:12px;padding:10px;display:flex;justify-content:center}
+  #qrwrap{background:#fff;border-radius:12px;padding:10px;display:flex;justify-content:center;min-height:60px}
   #banner{font-size:26px;font-weight:600;line-height:1.15}
   #banner2{font-size:12px;color:var(--muted);margin-top:4px}
   #showname{margin-top:10px;font-size:11px;background:var(--input);border-radius:8px;padding:8px;line-height:1.5;color:var(--muted)}
   #showname b{color:var(--fg);font-weight:500}
   .ok{color:var(--ok)} .err{color:var(--err)} .mut{color:var(--muted)}
   #tags div{display:flex;gap:8px;padding:4px 8px;border-bottom:1px solid var(--line);font-family:ui-monospace,monospace;font-size:11px}
+  #tags div:last-child{border-bottom:0}
   #tags div.hi{background:var(--input)}
   #tags span:first-child{color:var(--muted);min-width:20px}
   #tags span:nth-child(2){color:var(--muted);min-width:96px;font-family:inherit;font-size:11px}
   #tags span:last-child{word-break:break-all}
-  #log div{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px}
-  #log .grow{flex:1;min-width:0}
-  #log .ts{color:var(--muted);font-size:10px;white-space:nowrap}
-  #log .st{font-size:10px;min-width:44px;text-align:right}
-  #log .mini{background:none;border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-size:11px}
-  details{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:14px}
+  details{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:12px}
   summary{font-size:12px;cursor:pointer;color:var(--muted)}
   .chk{font-size:12px;color:var(--muted);line-height:1.8;margin-top:8px}
   .stat{font-size:11px;color:var(--muted)}
@@ -88,6 +85,30 @@
   .sec{display:none}
   .sec.active{display:block}
   .hint{font-size:11px;color:var(--muted);margin-top:6px}
+
+  /* ============== LOG ============== */
+  .log-item{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  .log-item:last-child{border-bottom:0}
+  .log-item .grow{flex:1;min-width:0}
+  .log-item .ts{color:var(--muted);font-size:10px;white-space:nowrap;text-align:right}
+  .log-item .st{font-size:11px;font-weight:600;margin-top:2px;text-align:right}
+  .log-actions{display:flex;gap:4px;flex-shrink:0}
+  .log-actions .mini{
+    background:var(--input);border:1px solid var(--line);
+    border-radius:6px;padding:5px 8px;font-size:11px;color:var(--fg);
+    cursor:pointer;min-width:28px;line-height:1;font-family:inherit;
+  }
+  .log-actions .mini:active{transform:scale(.92)}
+  .log-actions .mini.okbtn{color:var(--ok);border-color:rgba(51,194,127,.35)}
+  .log-actions .mini.nobtn{color:var(--err);border-color:rgba(255,92,92,.35)}
+  .log-actions .mini.delbtn{color:var(--muted)}
+  .filter{background:var(--input);border:1px solid var(--line);color:var(--muted);
+    font-size:11px;padding:6px 10px;border-radius:999px;cursor:pointer;font-family:inherit}
+  .filter.active{background:var(--pri);border-color:var(--pri);color:#fff}
+
+  /* ============== TOOLS ============== */
+  .tool-result{margin-top:8px;font-size:12px;line-height:1.7}
+  .danger-zone{border-color:rgba(255,92,92,.35)}
 </style>
 </head>
 <body>
@@ -100,6 +121,7 @@
   <div class="pill" id="onlinePill">ready</div>
 </div>
 
+<!-- ========================= HOME ========================= -->
 <section id="sec-home" class="sec active">
   <div class="panel">
     <div class="row" style="align-items:center">
@@ -159,31 +181,72 @@
   </div>
 </section>
 
+<!-- ========================= LOG ========================= -->
 <section id="sec-log" class="sec">
   <div class="panel">
-    <div class="row" style="justify-content:space-between">
-      <span class="stat">Catatan percobaan</span>
-      <span id="stat" class="stat"></span>
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <strong style="font-size:13px">Catatan percobaan</strong>
+      <button id="logAdd" type="button" class="mini" style="padding:5px 9px;border-radius:8px;background:var(--input);border:1px solid var(--line);color:var(--fg);font-size:11px">+ Catat sekarang</button>
     </div>
-    <div id="log" style="margin-top:6px"></div>
+    <div id="stat" class="stat" style="margin-top:10px"></div>
+    <div class="row" style="margin-top:10px;align-items:center">
+      <button class="filter active" data-filter="all" type="button">Semua</button>
+      <button class="filter" data-filter="ok" type="button">Tembus</button>
+      <button class="filter" data-filter="gagal" type="button">Gagal</button>
+      <button class="filter" data-filter="pending" type="button">Pending</button>
+      <button id="logClear" type="button" style="margin-left:auto;font-size:11px;padding:6px 10px">Hapus semua</button>
+    </div>
+    <div id="log" style="margin-top:10px"></div>
   </div>
 </section>
 
+<!-- ========================= TOOLS ========================= -->
 <section id="sec-tools" class="sec">
+
+  <div class="panel">
+    <strong style="font-size:13px">Payload aktif (yang akan di-encode)</strong>
+    <textarea id="activePayload" rows="3" readonly placeholder="(belum ada payload)" style="margin-top:8px"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button id="copyPayload" class="pri" type="button">Salin payload</button>
+    </div>
+    <div class="hint">Ini payload final — sudah termasuk tag 54 (nominal) dan 59 (nama) yang kamu atur di Home.</div>
+  </div>
+
+  <div class="panel">
+    <strong style="font-size:13px">Validasi payload</strong>
+    <textarea id="validateInput" rows="3" placeholder="Tempel payload QRIS untuk dicek strukturnya..." style="margin-top:8px"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button id="btnValidate" class="pri" type="button">Cek payload</button>
+      <button id="btnValidateClear" type="button">Bersihkan</button>
+    </div>
+    <div id="validateResult" class="tool-result"></div>
+  </div>
+
   <div class="panel">
     <strong style="font-size:13px">Ekspor / impor preset</strong>
     <div class="row" style="margin-top:8px">
       <button id="exp" type="button">Tampilkan JSON</button>
+      <button id="copyPreset" type="button">Salin JSON</button>
       <button id="imp" type="button">Impor dari teks</button>
     </div>
     <textarea id="json" rows="5" placeholder="JSON preset" style="margin-top:8px"></textarea>
   </div>
+
   <details open>
-    <summary>Struktur tag</summary>
+    <summary>Struktur tag (dari payload sumber)</summary>
     <div id="tags" style="margin-top:8px;border:1px solid var(--line);border-radius:8px;overflow:hidden"></div>
   </details>
+
+  <div class="panel danger-zone">
+    <strong style="font-size:13px;color:var(--err)">Zona berbahaya</strong>
+    <div class="row" style="margin-top:8px">
+      <button id="resetAll" type="button">Reset semua data</button>
+    </div>
+    <div class="hint">Menghapus preset, log, dan payload terakhir dari browser ini.</div>
+  </div>
 </section>
 
+<!-- ========================= INFO ========================= -->
 <section id="sec-info" class="sec">
   <div class="panel">
     <strong style="font-size:13px">Checklist sebelum bayar</strong>
@@ -211,350 +274,793 @@
 </nav>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>window.QRCode || document.write('<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"><\/script>');</script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
 (function(){
-  const L={'00':'Format','01':'Tipe','02':'Akun merchant','51':'Akun domestik','52':'MCC','53':'Mata uang','54':'Nominal','55':'Tip','56':'Nilai tip','57':'Tip tetap','58':'Negara','59':'Nama merchant','60':'Kota','61':'Kode pos','62':'Data tambahan','63':'CRC'};
-  const $=id=>document.getElementById(id);
-  const src=$('src'),paketEl=$('paket'),bayarEl=$('bayar'),mnameEl=$('mname'),brokerEl=$('broker');
-  const statusEl=$('status'),outEl=$('out'),qrEl=$('qr'),tagsEl=$('tags'),
-        bannerEl=$('banner'),banner2El=$('banner2'),shownameEl=$('showname'),logEl=$('log'),statEl=$('stat');
-  const scanBox=$('scanBox'),scanStatus=$('scanStatus'),onlinePill=$('onlinePill'),fileGallery=$('fileGallery');
+  'use strict';
 
-  let presets=JSON.parse(localStorage.getItem('qk_presets')||'[]');
-  let logs=JSON.parse(localStorage.getItem('qk_log')||'[]');
-  let html5Qr=null;
-  let scanning=false;
-  let lastAutoMerchant='';
+  /* ============================================================
+     KONSTANTA & MAP TAG
+     ============================================================ */
+  const NAMA_TAG = {
+    '00':'Format','01':'Tipe','02':'Akun merchant','51':'Akun domestik','52':'MCC',
+    '53':'Mata uang','54':'Nominal','55':'Tip','56':'Nilai tip','57':'Tip tetap',
+    '58':'Negara','59':'Nama merchant','60':'Kota','61':'Kode pos',
+    '62':'Data tambahan','63':'CRC'
+  };
 
-  const rp=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
-  const dig=el=>{el.value=String(el.value||'').replace(/[^\d]/g,'')};
-  const esc=s=>String(s).replace(/[&<>"']/g,m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-  const strip=s=>String(s||'').replace(/[\s\r\n]/g,'').toUpperCase();
+  const $ = id => document.getElementById(id);
+  const src = $('src'), paketEl = $('paket'), bayarEl = $('bayar'),
+        mnameEl = $('mname'), brokerEl = $('broker'),
+        statusEl = $('status'), outEl = $('out'), qrEl = $('qr'), tagsEl = $('tags'),
+        bannerEl = $('banner'), banner2El = $('banner2'), shownameEl = $('showname'),
+        logEl = $('log'), statEl = $('stat'),
+        scanBox = $('scanBox'), scanStatus = $('scanStatus'),
+        onlinePill = $('onlinePill'), fileGallery = $('fileGallery'),
+        activePayloadEl = $('activePayload'), validateInput = $('validateInput'),
+        validateResult = $('validateResult');
 
-  function crc16(s){
-    let c=0xFFFF;
-    for(let i=0;i<s.length;i++){
-      c^=s.charCodeAt(i)<<8;
-      for(let j=0;j<8;j++) c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF;
+  /* ============================================================
+     STATE
+     ============================================================ */
+  let presets = JSON.parse(localStorage.getItem('qk_presets') || '[]');
+  let logs    = JSON.parse(localStorage.getItem('qk_log')     || '[]');
+  let html5Qr = null, scanning = false, lastAutoMerchant = '';
+  let logFilter = 'all';
+  let autoLogTimer = null;
+
+  /* ============================================================
+     UTIL
+     ============================================================ */
+  const rp   = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+  const dig  = el => { el.value = String(el.value || '').replace(/[^\d]/g, ''); };
+  const esc  = s => String(s == null ? '' : s).replace(/[&<>"']/g, m =>
+                    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const pad2 = n => String(n).padStart(2, '0');
+
+  /*  FIX #1+#3: JANGAN toUpperCase(), buang juga zero-width chars  */
+  const strip = s => String(s == null ? '' : s)
+                     .replace(/[\s\uFEFF\u200B-\u200D\u2060]+/g, '');
+
+  /*  FIX #5: CRC16/CCITT-FALSE atas byte UTF-8, bukan charCodeAt  */
+  function crc16(str){
+    const bytes = new TextEncoder().encode(str);
+    let c = 0xFFFF;
+    for (let i = 0; i < bytes.length; i++){
+      c ^= bytes[i] << 8;
+      for (let j = 0; j < 8; j++){
+        c = (c & 0x8000) ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF;
+      }
     }
-    return c.toString(16).toUpperCase().padStart(4,'0');
+    return c.toString(16).toUpperCase().padStart(4, '0');
   }
-  const pad=n=>String(n).length<2?'0'+n:String(n);
+  const crcOk = s => s.length >= 8 && crc16(s.slice(0, -4)) === s.slice(-4).toUpperCase();
 
-  function parse(s){
-    const o=[]; let i=0;
-    while(i<s.length){
-      if(i+4>s.length) throw new Error('tag terpotong');
-      const t=s.substr(i,2), ls=s.substr(i+2,2);
-      if(!/^\d{2}$/.test(t)||!/^\d{2}$/.test(ls)) throw new Error('tag tidak valid');
-      const n=parseInt(ls,10), v=s.substr(i+4,n);
-      if(v.length!==n) throw new Error('panjang tag '+t+' salah');
-      o.push({tag:t,val:v}); i+=4+n;
+  /* ============================================================
+     PARSER TLV DENGAN VALIDASI STRUKTUR (FIX #4)
+     ============================================================ */
+  function parsePayload(s){
+    if (!s) throw new Error('payload kosong');
+    if (!/^\d{4}$/.test(s.slice(0, 4)))
+      throw new Error('bukan TLV — 4 karakter pertama harus 4 digit, dapat "' + s.slice(0, 4) + '"');
+
+    const out = [];
+    const seen = new Set();
+    let i = 0;
+
+    while (i < s.length){
+      if (i + 4 > s.length)
+        throw new Error('tag terpotong di posisi ' + i + ' — sisa "' + s.slice(i) + '"');
+
+      const tag  = s.substr(i, 2);
+      const lenS = s.substr(i + 2, 2);
+      if (!/^\d{2}$/.test(tag) || !/^\d{2}$/.test(lenS))
+        throw new Error('tag tidak valid di posisi ' + i + ' — baca "' + s.substr(i, 4) + '"');
+
+      const len = parseInt(lenS, 10);
+      const val = s.substr(i + 4, len);
+      if (val.length !== len)
+        throw new Error('panjang tag ' + tag + ' salah — tertulis ' + len +
+                        ', tersedia ' + val.length);
+
+      if (seen.has(tag))
+        throw new Error('tag ' + tag + ' muncul dua kali');
+
+      seen.add(tag);
+      out.push({ tag, val });
+      i += 4 + len;
     }
-    return o;
-  }
-  const build=t=>t.map(x=>x.tag+pad(x.val.length)+x.val).join('');
-  const crcOk=s=>s.length>=8 && crc16(s.slice(0,-4))===s.slice(-4);
 
+    if (!out.length) throw new Error('tidak ada tag sama sekali');
+    if (out[0].tag !== '00')
+      throw new Error('tag 00 (Payload Format) harus jadi tag pertama, dapat ' + out[0].tag);
+    if (out[0].val !== '01')
+      throw new Error('nilai tag 00 harus "01", dapat "' + out[0].val + '"');
+
+    const crcTag = out.find(t => t.tag === '63');
+    if (crcTag){
+      if (out[out.length - 1].tag !== '63')
+        throw new Error('tag 63 (CRC) harus di posisi paling akhir');
+      if (crcTag.val.length !== 4)
+        throw new Error('nilai tag 63 harus 4 karakter');
+    }
+
+    return out;
+  }
+
+  /* ============================================================
+     COMPOSER TLV (FIX #2 + urutan numerik)
+     ============================================================ */
+  function compose(tags){
+    const map = new Map();
+    for (const t of tags) if (!map.has(t.tag)) map.set(t.tag, t.val);
+
+    map.delete('63');  // CRC selalu dihitung ulang
+
+    // Nama merchant: kalau field diisi → pakai field; kalau kosong → PERTAHANKAN tag 59 asli
+    const nm = mnameEl.value.trim();
+    if (nm) map.set('59', nm);
+
+    // Nominal
+    const amt = String(bayarEl.value || '').replace(/\D/g, '');
+    if (amt){
+      if (amt.length > 13) throw new Error('nominal maksimal 13 digit');
+      map.set('54', amt);
+    } else {
+      map.delete('54');  // kosong = QR statis tanpa nominal
+    }
+
+    const warnings = [];
+    ['00', '52', '53', '58', '59', '60'].forEach(t => {
+      if (!map.has(t)) warnings.push('tag ' + t + ' (' + (NAMA_TAG[t] || '?') + ') hilang');
+    });
+    if (map.get('01') === '12' && !map.has('54'))
+      warnings.push('tag 01 = 12 (dinamis) tapi tag 54 (nominal) kosong');
+
+    // Susun ulang berurutan numerik (00 → 63)
+    const keys = Array.from(map.keys()).sort((a, b) => Number(a) - Number(b));
+    let body = keys.map(k => k + pad2(String(map.get(k)).length) + map.get(k)).join('');
+    body += '6304';
+    return { payload: body + crc16(body), warnings };
+  }
+
+  /* ============================================================
+     RENDER QR DENGAN PESAN ERROR JELAS
+     ============================================================ */
+  function drawQR(text){
+    qrEl.innerHTML = '';
+    if (typeof QRCode === 'undefined'){
+      qrEl.innerHTML = '<div style="color:#111;font-size:12px;padding:18px;text-align:center">'
+                     + 'Library QR belum termuat.<br>Cek koneksi lalu muat ulang.</div>';
+      onlinePill.textContent = 'no-qrlib';
+      return false;
+    }
+    try{
+      new QRCode(qrEl, {
+        text: text,
+        width: 240, height: 240,
+        colorDark: '#000000', colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+      return true;
+    }catch(err){
+      qrEl.innerHTML = '<div style="color:#b00;font-size:12px;padding:18px;text-align:center">'
+                     + 'QR gagal dibuat:<br>' + esc(err && err.message || err) + '</div>';
+      return false;
+    }
+  }
+
+  /* ============================================================
+     RENDER UTAMA
+     ============================================================ */
+  function render(autoMerchant){
+    dig(paketEl); dig(bayarEl);
+    const raw = strip(src.value);
+
+    tagsEl.innerHTML = '';
+
+    if (!raw){
+      statusEl.innerHTML = '<span class="mut">Scan, pilih galeri, atau tempel payload untuk mulai.</span>';
+      outEl.classList.add('hidden');
+      qrEl.innerHTML = '';
+      activePayloadEl.value = '';
+      return;
+    }
+
+    let tags;
+    try { tags = parsePayload(raw); }
+    catch (err){
+      statusEl.innerHTML = '<span class="err">Payload tidak terbaca: ' + esc(err.message) + '</span>';
+      outEl.classList.add('hidden');
+      qrEl.innerHTML = '';
+      activePayloadEl.value = '';
+      return;
+    }
+
+    const map = {};
+    tags.forEach(t => { if (!(t.tag in map)) map[t.tag] = t.val; });
+    const merchant = map['59'] || '';
+
+    if (autoMerchant || !mnameEl.value.trim() || mnameEl.value.trim() === lastAutoMerchant){
+      if (merchant){ mnameEl.value = merchant; lastAutoMerchant = merchant; }
+    }
+
+    let s = crcOk(raw)
+      ? '<span class="ok">CRC sumber valid.</span>'
+      : '<span class="err">CRC sumber tidak cocok — akan dihitung ulang.</span>';
+    if (map['01'] === '12') s += ' <span class="err">QR dinamis.</span>';
+    if (merchant)           s += ' <span class="ok">Merchant: ' + esc(merchant) + '</span>';
+    statusEl.innerHTML = s;
+
+    tagsEl.innerHTML = tags.map(t => {
+      const hi = (t.tag === '54' || t.tag === '59' || t.tag === '63');
+      const color = (t.tag === '54' || t.tag === '59') ? ' style="color:var(--pri)"' : '';
+      return '<div class="' + (hi ? 'hi' : '') + '"><span>' + t.tag + '</span><span>'
+           + (NAMA_TAG[t.tag] || '—') + '</span><span' + color + '>'
+           + (esc(t.val) || '∅') + '</span></div>';
+    }).join('');
+
+    let result;
+    try { result = compose(tags); }
+    catch (err){
+      statusEl.innerHTML = '<span class="err">Gagal menyusun QRIS: ' + esc(err.message) + '</span>';
+      outEl.classList.add('hidden');
+      qrEl.innerHTML = '';
+      activePayloadEl.value = '';
+      return;
+    }
+
+    if (result.warnings.length)
+      statusEl.innerHTML += '<br><span class="err">Peringatan: '
+                          + esc(result.warnings.join('; ')) + '</span>';
+
+    const final = result.payload;
+    const amt = bayarEl.value, pk = Number(paketEl.value || 0);
+
+    outEl.classList.remove('hidden');
+    bannerEl.textContent = amt ? 'Bayar ' + rp(amt) : 'Nominal bebas';
+    banner2El.textContent = (pk && amt)
+      ? 'untuk paket ' + rp(pk) + ' · hemat ' + rp(Math.max(pk - Number(amt), 0))
+        + ' (' + ((1 - Number(amt) / pk) * 100).toFixed(1) + '%)'
+      : (pk ? 'paket ' + rp(pk) : '');
+
+    shownameEl.innerHTML =
+      'Nama di app: <b>' + esc(mnameEl.value.trim() || merchant || '(tidak ada)') + '</b>'
+      + '<br>Panjang payload: <b>' + final.length + '</b> · CRC: <b>' + final.slice(-4) + '</b>';
+
+    drawQR(final);
+    activePayloadEl.value = final;
+
+    localStorage.setItem('qk_cur', JSON.stringify({
+      broker: brokerEl.value, src: raw,
+      paket: paketEl.value, bayar: bayarEl.value, mname: mnameEl.value
+    }));
+  }
+
+  /* ============================================================
+     NAVIGASI
+     ============================================================ */
   function showSec(id){
-    document.querySelectorAll('.sec').forEach(el=>el.classList.toggle('active', el.id===id));
-    document.querySelectorAll('.nav button').forEach(btn=>btn.classList.toggle('active', btn.dataset.sec===id));
-    if(id!=='sec-home') stopScan();
-    window.scrollTo({top:0,behavior:'smooth'});
+    document.querySelectorAll('.sec').forEach(el => el.classList.toggle('active', el.id === id));
+    document.querySelectorAll('.nav button').forEach(btn =>
+      btn.classList.toggle('active', btn.dataset.sec === id));
+    if (id !== 'sec-home') stopScan();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  document.querySelectorAll('.nav button').forEach(btn=>{
-    btn.addEventListener('click',()=>showSec(btn.dataset.sec));
+  document.querySelectorAll('.nav button').forEach(btn => {
+    btn.addEventListener('click', () => showSec(btn.dataset.sec));
   });
 
+  /* ============================================================
+     PRESET
+     ============================================================ */
   function renderPresets(){
-    $('preset').innerHTML='<option value="">— pilih preset —</option>'+presets.map(p=>'<option value="'+p.id+'">'+esc(p.broker)+'</option>').join('');
+    $('preset').innerHTML = '<option value="">— pilih preset —</option>'
+      + presets.map(p => '<option value="' + p.id + '">' + esc(p.broker) + '</option>').join('');
   }
 
+  /* ============================================================
+     LOG — statistik, filter, tambah, hapus, tandai
+     ============================================================ */
   function renderLog(){
-    const o=logs.filter(l=>l.status==='ok').length,g=logs.filter(l=>l.status==='gagal').length;
-    statEl.textContent=logs.length?o+' tembus / '+g+' gagal':'';
-    if(!logs.length){logEl.innerHTML='<div class="stat">Belum ada catatan.</div>';return;}
-    logEl.innerHTML=logs.slice().reverse().map(l=>{
-      const c=l.status==='ok'?'ok':l.status==='gagal'?'err':'mut';
-      return '<div><span class="grow">'+esc(l.broker)+' · '+rp(l.bayar)+' untuk '+rp(l.paket)+'</span>'
-        +'<span class="ts">'+l.ts+'</span>'
-        +'<span class="st '+c+'">'+(l.status==='ok'?'tembus':l.status==='gagal'?'gagal':'—')+'</span>'
-        +'<button class="mini" data-ok="'+l.id+'" type="button">ok</button>'
-        +'<button class="mini" data-no="'+l.id+'" type="button">x</button></div>';
+    const total = logs.length;
+    const ok    = logs.filter(l => l.status === 'ok').length;
+    const bad   = logs.filter(l => l.status === 'gagal').length;
+    const pend  = logs.filter(l => !l.status).length;
+
+    statEl.innerHTML = total
+      ? '<strong style="color:var(--ok)">' + ok + '</strong> tembus · '
+        + '<strong style="color:var(--err)">' + bad + '</strong> gagal · '
+        + '<strong>' + pend + '</strong> pending · total ' + total
+      : '';
+
+    if (!total){
+      logEl.innerHTML = '<div class="stat" style="padding:14px;text-align:center">Belum ada catatan.</div>';
+      return;
+    }
+
+    let filtered = logs.slice().reverse();
+    if (logFilter === 'ok')      filtered = filtered.filter(l => l.status === 'ok');
+    else if (logFilter === 'gagal')   filtered = filtered.filter(l => l.status === 'gagal');
+    else if (logFilter === 'pending') filtered = filtered.filter(l => !l.status);
+
+    if (!filtered.length){
+      logEl.innerHTML = '<div class="stat" style="padding:14px;text-align:center">Tidak ada catatan untuk filter ini.</div>';
+      return;
+    }
+
+    logEl.innerHTML = filtered.map(l => {
+      const cls = l.status === 'ok' ? 'ok' : l.status === 'gagal' ? 'err' : 'mut';
+      const label = l.status === 'ok' ? 'tembus' : l.status === 'gagal' ? 'gagal' : 'pending';
+      return '<div class="log-item">'
+        + '<div class="grow">'
+        +   '<b style="font-size:13px">' + esc(l.broker) + '</b>'
+        +   '<div class="mut" style="font-size:11px">' + rp(l.bayar) + ' untuk ' + rp(l.paket) + '</div>'
+        + '</div>'
+        + '<div>'
+        +   '<div class="ts">' + esc(l.ts) + '</div>'
+        +   '<div class="st ' + cls + '">' + label + '</div>'
+        + '</div>'
+        + '<div class="log-actions">'
+        +   '<button class="mini okbtn"  data-ok="' + l.id + '"  type="button" title="tandai tembus">✓</button>'
+        +   '<button class="mini nobtn" data-no="' + l.id + '"  type="button" title="tandai gagal">✗</button>'
+        +   '<button class="mini delbtn" data-del="' + l.id + '" type="button" title="hapus">×</button>'
+        + '</div>'
+        + '</div>';
     }).join('');
   }
 
-  function compose(tags){
-    const base=tags.filter(t=>!['63','54','59'].includes(t.tag));
-    if(mnameEl.value.trim()){
-      const i=base.findIndex(t=>Number(t.tag)>59);
-      const it={tag:'59',val:mnameEl.value.trim()};
-      i===-1?base.push(it):base.splice(i,0,it);
+  function catat(silent, force){
+    const raw = strip(src.value);
+    const pk  = paketEl.value.trim();
+    const by  = bayarEl.value.trim();
+
+    if (!raw || !pk || !by){
+      if (!silent) statusEl.innerHTML = '<span class="err">Isi payload, paket, dan bayar dulu.</span>';
+      return false;
     }
-    if(bayarEl.value){
-      const i=base.findIndex(t=>Number(t.tag)>54);
-      const it={tag:'54',val:bayarEl.value};
-      i===-1?base.push(it):base.splice(i,0,it);
+
+    const key = raw.slice(-8) + '|' + pk + '|' + by;
+    const now = Date.now();
+    const last = logs.length ? logs[logs.length - 1] : null;
+
+    // skip duplikat dalam 60 detik kecuali dipaksa
+    if (!force && last && last.key === key && last.time && (now - last.time < 60000)) return false;
+
+    logs.push({
+      id: 'l' + now + Math.random().toString(36).slice(2, 5),
+      key: key,
+      time: now,
+      broker: brokerEl.value.trim() || 'tanpa nama',
+      paket: pk,
+      bayar: by,
+      status: '',
+      ts: new Date().toLocaleString('id-ID', {
+        day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+      })
+    });
+
+    // simpan maksimal 500 entri biar localStorage tidak penuh
+    if (logs.length > 500) logs = logs.slice(-500);
+
+    localStorage.setItem('qk_log', JSON.stringify(logs));
+    renderLog();
+
+    if (!silent){
+      const b = $('logAdd');
+      b.textContent = 'Tercatat ✓';
+      setTimeout(() => b.textContent = '+ Catat sekarang', 1200);
     }
-    const b=build(base)+'6304';
-    return b+crc16(b);
+    return true;
   }
 
+  function scheduleAutoLog(){
+    clearTimeout(autoLogTimer);
+    autoLogTimer = setTimeout(() => catat(true, false), 2200);
+  }
+
+  logEl.addEventListener('click', e => {
+    const t = e.target;
+    const ok  = t.dataset.ok;
+    const no  = t.dataset.no;
+    const del = t.dataset.del;
+    if (!ok && !no && !del) return;
+
+    if (ok){
+      logs = logs.map(l => l.id === ok ? Object.assign({}, l, { status: 'ok' }) : l);
+    } else if (no){
+      logs = logs.map(l => l.id === no ? Object.assign({}, l, { status: 'gagal' }) : l);
+    } else if (del){
+      logs = logs.filter(l => l.id !== del);
+    }
+    localStorage.setItem('qk_log', JSON.stringify(logs));
+    renderLog();
+  });
+
+  document.querySelectorAll('.filter').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.filter').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      logFilter = btn.dataset.filter;
+      renderLog();
+    };
+  });
+
+  $('logAdd').onclick = () => catat(false, true);
+
+  $('logClear').onclick = () => {
+    if (!logs.length) return;
+    if (!confirm('Hapus semua catatan percobaan?')) return;
+    logs = [];
+    localStorage.setItem('qk_log', JSON.stringify(logs));
+    renderLog();
+  };
+
+  /* ============================================================
+     SCAN (kamera & galeri)
+     ============================================================ */
   function applyPayload(text, from){
-    const val=strip(text);
-    if(!val){
-      scanStatus.innerHTML='<span class="err">QR tidak terbaca / kosong.</span>';
+    const val = strip(text);
+    if (!val){
+      scanStatus.innerHTML = '<span class="err">QR tidak terbaca / kosong.</span>';
       return;
     }
-    src.value=val;
-    scanStatus.innerHTML='<span class="ok">Berhasil dari '+(from||'scan')+'. Payload terisi.</span>';
+    src.value = val;
+    scanStatus.innerHTML = '<span class="ok">Berhasil dari ' + esc(from || 'scan') + '. Payload terisi.</span>';
     render(true);
   }
 
-  function render(autoMerchant){
-    dig(paketEl); dig(bayarEl);
-    const raw=strip(src.value);
-    tagsEl.innerHTML='';
-    if(!raw){
-      statusEl.innerHTML='<span class="mut">Scan, pilih galeri, atau tempel payload untuk mulai.</span>';
-      outEl.classList.add('hidden');
-      return;
-    }
-    let tags;
-    try{ tags=parse(raw); }
-    catch(e){
-      statusEl.innerHTML='<span class="err">Payload tidak terbaca: '+esc(e.message)+'</span>';
-      outEl.classList.add('hidden');
-      return;
-    }
-    const map={}; tags.forEach(t=>{ if(!(t.tag in map)) map[t.tag]=t.val; });
-
-    const merchant=map['59']||'';
-    if(autoMerchant || !mnameEl.value.trim() || mnameEl.value.trim()===lastAutoMerchant){
-      if(merchant){
-        mnameEl.value=merchant;
-        lastAutoMerchant=merchant;
-      }
-    }
-
-    const dyn=map['01']==='12';
-    let s=crcOk(raw)?'<span class="ok">CRC valid.</span>':'<span class="err">CRC sumber tidak cocok, tetap diproses ulang.</span>';
-    if(dyn) s+=' <span class="err">Dinamis: pakai QR hasil ini sebagai QR baru.</span>';
-    if(merchant) s+=' <span class="ok">Merchant: '+esc(merchant)+'</span>';
-    statusEl.innerHTML=s;
-
-    tagsEl.innerHTML=tags.map(t=>{
-      const hi=t.tag==='54'||t.tag==='59'||t.tag==='63';
-      const c=(t.tag==='54'||t.tag==='59')?'style="color:var(--pri)"':'';
-      return '<div class="'+(hi?'hi':'')+'"><span>'+t.tag+'</span><span>'+(L[t.tag]||'—')+'</span><span '+c+'>'+(esc(t.val)||'∅')+'</span></div>';
-    }).join('');
-
-    const final=compose(tags);
-    const amt=bayarEl.value, pk=Number(paketEl.value||0);
-    outEl.classList.remove('hidden');
-    bannerEl.textContent=amt?'Bayar '+rp(amt):'Nominal bebas';
-    banner2El.textContent=pk&&amt?'untuk paket '+rp(pk)+' · hemat '+rp(Math.max(pk-Number(amt),0))+' ('+((1-Number(amt)/pk)*100).toFixed(1)+'%)':(pk?'paket '+rp(pk):'');
-    shownameEl.innerHTML='Nama yang akan muncul di app: <b>'+esc(mnameEl.value.trim()||map['59']||'(tidak ada)')+'</b>';
-
-    qrEl.innerHTML='';
-    if(typeof QRCode==='undefined'){
-      qrEl.innerHTML='<div style="color:#111;font-size:12px;padding:12px;text-align:center">Library QR gagal load. Cek internet.</div>';
-      onlinePill.textContent='QR lib error';
-      return;
-    }
-    try{
-      new QRCode(qrEl,{text:final,width:220,height:220,correctLevel:QRCode.CorrectLevel.M,colorDark:'#000',colorLight:'#fff'});
-    }catch(e){
-      qrEl.innerHTML='<div style="font-size:11px;color:#111">QR gagal</div>';
-    }
-    localStorage.setItem('qk_cur',JSON.stringify({broker:brokerEl.value,src:raw,paket:paketEl.value,bayar:bayarEl.value,mname:mnameEl.value}));
-  }
-
   async function startScan(){
-    if(scanning) return;
-    if(typeof Html5Qrcode==='undefined'){
-      scanStatus.innerHTML='<span class="err">Library scan gagal load. Cek internet.</span>';
+    if (scanning) return;
+    if (typeof Html5Qrcode === 'undefined'){
+      scanStatus.innerHTML = '<span class="err">Library scan gagal termuat.</span>';
       return;
     }
     showSec('sec-home');
     scanBox.classList.remove('hidden');
-    scanBox.innerHTML='';
-    scanStatus.textContent='Meminta izin kamera...';
+    scanBox.innerHTML = '';
+    scanStatus.textContent = 'Meminta izin kamera...';
     try{
-      html5Qr=new Html5Qrcode('scanBox');
-      scanning=true;
+      html5Qr = new Html5Qrcode('scanBox');
+      scanning = true;
       await html5Qr.start(
-        {facingMode:'environment'},
-        {fps:10, qrbox:{width:250,height:250}},
-        async (text)=>{
-          applyPayload(text, 'kamera');
-          await stopScan();
-        },
-        ()=>{}
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 250, height: 250 } },
+        async (text) => { applyPayload(text, 'kamera'); await stopScan(); },
+        () => {}
       );
-      scanStatus.textContent='Arahkan kamera ke QRIS...';
-    }catch(e){
-      scanning=false;
+      scanStatus.textContent = 'Arahkan kamera ke QRIS...';
+    }catch(err){
+      scanning = false;
       scanBox.classList.add('hidden');
-      scanStatus.innerHTML='<span class="err">Kamera gagal: izinkan kamera di browser.</span>';
+      scanBox.innerHTML = '';
+      scanStatus.innerHTML = '<span class="err">Kamera gagal: '
+        + esc((err && err.message) || 'izin ditolak') + '</span>';
     }
   }
 
   async function stopScan(){
     try{
-      if(html5Qr && scanning){
+      if (html5Qr && scanning){
         await html5Qr.stop();
         await html5Qr.clear();
       }
-    }catch(e){}
-    scanning=false;
-    html5Qr=null;
+    }catch(e){ /* diamkan */ }
+    scanning = false;
+    html5Qr = null;
     scanBox.classList.add('hidden');
-    scanBox.innerHTML='';
+    scanBox.innerHTML = '';
   }
 
+  /*  FIX #6: scan galeri — elemen harus tampil dulu  */
   async function scanFromGallery(file){
-    if(!file) return;
-    if(typeof Html5Qrcode==='undefined'){
-      scanStatus.innerHTML='<span class="err">Library scan gagal load. Cek internet.</span>';
+    if (!file) return;
+    if (typeof Html5Qrcode === 'undefined'){
+      scanStatus.innerHTML = '<span class="err">Library scan gagal termuat.</span>';
       return;
     }
     await stopScan();
-    scanStatus.textContent='Membaca gambar...';
+    scanBox.classList.remove('hidden');
+    scanBox.innerHTML = '';
+    scanStatus.textContent = 'Membaca gambar...';
+
+    const scanner = new Html5Qrcode('scanBox');
     try{
-      const scanner=new Html5Qrcode('scanBox');
-      const text=await scanner.scanFile(file, true);
+      const text = await scanner.scanFile(file, true);
       applyPayload(text, 'galeri');
+    }catch(err){
+      scanStatus.innerHTML = '<span class="err">Gagal baca QR di gambar: '
+        + esc((err && err.message) || 'foto kurang jelas') + '</span>';
+    }finally{
       try{ await scanner.clear(); }catch(e){}
-    }catch(e){
-      scanStatus.innerHTML='<span class="err">Gagal baca QR di gambar. Pastikan foto jelas & tidak potong.</span>';
+      scanBox.classList.add('hidden');
+      scanBox.innerHTML = '';
     }
   }
 
-  [src,paketEl,bayarEl,mnameEl,brokerEl].forEach(el=>{
-    el.addEventListener('input',()=>render(false));
+  /* ============================================================
+     EVENT — HOME
+     ============================================================ */
+  [src, paketEl, bayarEl, mnameEl, brokerEl].forEach(el => {
+    el.addEventListener('input', () => render(false));
   });
 
-  $('btnScan').onclick=startScan;
-  $('btnStopScan').onclick=stopScan;
-  $('btnClear').onclick=()=>{src.value=''; mnameEl.value=''; lastAutoMerchant=''; stopScan(); render(false); scanStatus.textContent='';};
-  $('btnGallery').onclick=()=>fileGallery.click();
-  fileGallery.addEventListener('change',async (e)=>{
-    const f=e.target.files && e.target.files[0];
-    fileGallery.value='';
-    if(f) await scanFromGallery(f);
+  [paketEl, bayarEl].forEach(el => {
+    el.addEventListener('blur', scheduleAutoLog);
   });
 
-  $('save').onclick=()=>{
-    const raw=strip(src.value); if(!raw){ statusEl.innerHTML='<span class="err">Payload kosong.</span>'; return; }
-    presets.push({id:'p'+Date.now(),broker:brokerEl.value.trim()||'tanpa nama',payload:raw,mname:mnameEl.value.trim()});
-    localStorage.setItem('qk_presets',JSON.stringify(presets));
+  $('btnScan').onclick     = startScan;
+  $('btnStopScan').onclick = stopScan;
+  $('btnClear').onclick    = () => {
+    src.value = ''; mnameEl.value = ''; lastAutoMerchant = '';
+    stopScan(); render(false); scanStatus.textContent = '';
+    activePayloadEl.value = '';
+  };
+  $('btnGallery').onclick  = () => fileGallery.click();
+
+  fileGallery.addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    fileGallery.value = '';
+    if (f) await scanFromGallery(f);
+  });
+
+  $('save').onclick = () => {
+    const raw = strip(src.value);
+    if (!raw){ statusEl.innerHTML = '<span class="err">Payload kosong.</span>'; return; }
+    presets.push({
+      id: 'p' + Date.now(),
+      broker: brokerEl.value.trim() || 'tanpa nama',
+      payload: raw,
+      mname: mnameEl.value.trim()
+    });
+    localStorage.setItem('qk_presets', JSON.stringify(presets));
     renderPresets();
-    $('preset').value=presets[presets.length-1].id;
-    $('save').textContent='Tersimpan';
-    setTimeout(()=>$('save').textContent='Simpan',1200);
+    $('preset').value = presets[presets.length - 1].id;
+    $('save').textContent = 'Tersimpan';
+    setTimeout(() => $('save').textContent = 'Simpan', 1200);
   };
 
-  $('del').onclick=()=>{
-    const id=$('preset').value; if(!id) return;
-    presets=presets.filter(p=>p.id!==id);
-    localStorage.setItem('qk_presets',JSON.stringify(presets));
+  $('del').onclick = () => {
+    const id = $('preset').value; if (!id) return;
+    presets = presets.filter(p => p.id !== id);
+    localStorage.setItem('qk_presets', JSON.stringify(presets));
     renderPresets();
   };
 
-  $('preset').onchange=()=>{
-    const p=presets.find(x=>x.id===$('preset').value); if(!p) return;
-    brokerEl.value=p.broker; src.value=p.payload; mnameEl.value=p.mname||''; lastAutoMerchant=p.mname||'';
+  $('preset').onchange = () => {
+    const p = presets.find(x => x.id === $('preset').value); if (!p) return;
+    brokerEl.value = p.broker;
+    src.value = p.payload;
+    mnameEl.value = p.mname || '';
+    lastAutoMerchant = p.mname || '';
     render(true);
   };
 
-  $('copy').onclick=async()=>{
-    const q=qrEl.querySelector('canvas'); if(!q) return;
+  $('copy').onclick = async () => {
+    const q = qrEl.querySelector('canvas'); if (!q) return;
     try{
-      const img=new Image(); img.src=q.toDataURL();
-      await new Promise(r=>img.onload=r);
-      const c=document.createElement('canvas'); c.width=img.width; c.height=img.height;
-      const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0);
-      const b=await new Promise(r=>c.toBlob(r));
-      await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);
-      $('copy').textContent='Tersalin';
-      setTimeout(()=>$('copy').textContent='Salin gambar',1200);
+      const img = new Image(); img.src = q.toDataURL();
+      await new Promise(r => img.onload = r);
+      const c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      const x = c.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(img, 0, 0);
+      const b = await new Promise(r => c.toBlob(r));
+      await navigator.clipboard.write([ new ClipboardItem({ 'image/png': b }) ]);
+      $('copy').textContent = 'Tersalin ✓';
+      setTimeout(() => $('copy').textContent = 'Salin gambar', 1200);
     }catch(e){
       alert('Gagal salin gambar. Pakai Unduh PNG.');
     }
   };
 
-  $('dl').onclick=()=>{
-    const q=qrEl.querySelector('canvas'), a=document.createElement('a');
-    if(q) a.href=q.toDataURL('image/png');
+  $('dl').onclick = () => {
+    const q = qrEl.querySelector('canvas');
+    const a = document.createElement('a');
+    if (q) a.href = q.toDataURL('image/png');
     else {
-      const i=qrEl.querySelector('img'); if(!i) return; a.href=i.src;
+      const i = qrEl.querySelector('img'); if (!i) return;
+      a.href = i.src;
     }
-    a.download='qris-'+(bayarEl.value||'x')+'.png';
+    a.download = 'qris-' + (bayarEl.value || 'x') + '.png';
     a.click();
   };
 
-  $('big').onclick=()=>{
-    const raw=strip(src.value); if(!raw) return;
-    let tags; try{tags=parse(raw);}catch(e){return;}
-    const map={}; tags.forEach(t=>{ if(!(t.tag in map)) map[t.tag]=t.val; });
-    const final=compose(tags);
-    const w=window.open('','_blank'); if(!w) return;
-    w.document.write('<body style="margin:0;display:grid;place-items:center;height:100vh;background:#fff;font-family:sans-serif;text-align:center"><div><div style="font-size:30px;font-weight:600;margin-bottom:12px">Bayar '+rp(bayarEl.value)+'</div><div id="q"></div><div style="font-size:14px;color:#555;margin-top:12px">'+esc(mnameEl.value||map['59']||'')+'</div></div><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script><script>new QRCode(document.getElementById("q"),{text:"'+final.replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'",width:400,height:400,correctLevel:QRCode.CorrectLevel.M});<\/script>');
+  /*  FIX #7: payload di-escape via JSON.stringify  */
+  $('big').onclick = () => {
+    const raw = strip(src.value); if (!raw) return;
+    let tags;
+    try { tags = parsePayload(raw); }
+    catch (err){ alert('Payload tidak valid: ' + err.message); return; }
+
+    let final;
+    try { final = compose(tags).payload; }
+    catch (err){ alert('Gagal menyusun QRIS: ' + err.message); return; }
+
+    const w = window.open('', '_blank');
+    if (!w) return;
+
+    const payloadJs = JSON.stringify(final).replace(/<\//g, '<\\/');
+    const nama = esc(mnameEl.value.trim() || '');
+
+    w.document.write(
+      '<!doctype html><meta charset="utf-8">'
+      + '<meta name="viewport" content="width=device-width,initial-scale=1">'
+      + '<body style="margin:0;display:grid;place-items:center;min-height:100vh;'
+      + 'background:#fff;font-family:sans-serif;text-align:center">'
+      + '<div><div style="font-size:30px;font-weight:600;margin-bottom:12px">Bayar '
+      + rp(bayarEl.value) + '</div>'
+      + '<div id="q"></div>'
+      + '<div style="font-size:14px;color:#555;margin-top:12px">' + nama + '</div></div>'
+      + '<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>'
+      + '<script>try{new QRCode(document.getElementById("q"),{text:' + payloadJs
+      + ',width:420,height:420,correctLevel:QRCode.CorrectLevel.M});}'
+      + 'catch(e){document.getElementById("q").textContent="QR gagal: "+e.message;}<\/script>'
+    );
+    w.document.close();
   };
 
-  $('exp').onclick=()=>{$('json').value=JSON.stringify(presets,null,2);};
-  $('imp').onclick=()=>{
+  /* ============================================================
+     TOOLS — payload aktif, validasi, preset, reset
+     ============================================================ */
+  $('copyPayload').onclick = async () => {
+    const text = activePayloadEl.value.trim();
+    if (!text){
+      statusEl.innerHTML = '<span class="err">Belum ada payload aktif — isi payload & nominal dulu di Home.</span>';
+      return;
+    }
     try{
-      const a=JSON.parse($('json').value); if(!Array.isArray(a)) return;
-      a.forEach(p=>{
-        if(p.payload) presets.push({id:'p'+Date.now()+Math.random(),broker:p.broker||'impor',payload:strip(p.payload),mname:p.mname||''});
-      });
-      localStorage.setItem('qk_presets',JSON.stringify(presets));
-      renderPresets();
-      alert('Impor selesai');
-    }catch(e){ alert('JSON tidak valid'); }
+      await navigator.clipboard.writeText(text);
+      $('copyPayload').textContent = 'Tersalin ✓';
+      setTimeout(() => $('copyPayload').textContent = 'Salin payload', 1200);
+    }catch(e){
+      // fallback: pilih semua supaya user bisa Ctrl+C
+      activePayloadEl.select();
+      document.execCommand('copy');
+      $('copyPayload').textContent = 'Tersalin (fallback)';
+      setTimeout(() => $('copyPayload').textContent = 'Salin payload', 1500);
+    }
   };
 
-  logEl.addEventListener('click',e=>{
-    const ok=e.target.dataset.ok, no=e.target.dataset.no; if(!ok&&!no) return;
-    const id=ok||no;
-    logs=logs.map(l=>l.id===id?Object.assign({},l,{status:ok?'ok':'gagal'}):l);
-    localStorage.setItem('qk_log',JSON.stringify(logs));
-    renderLog();
-  });
+  function validatePayload(text){
+    const raw = strip(text);
+    if (!raw) return { ok: false, msg: 'Payload kosong.' };
 
-  let t;
-  const catat=()=>{
-    if(!strip(src.value)||!paketEl.value||!bayarEl.value) return;
-    logs.push({id:'l'+Date.now(),broker:brokerEl.value.trim()||'tanpa nama',paket:paketEl.value,bayar:bayarEl.value,status:'',ts:new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'short'})});
-    localStorage.setItem('qk_log',JSON.stringify(logs));
-    renderLog();
-  };
-  const later=()=>{clearTimeout(t); t=setTimeout(catat,2200);};
-  paketEl.addEventListener('blur',later);
-  bayarEl.addEventListener('blur',later);
+    let tags;
+    try { tags = parsePayload(raw); }
+    catch (e){ return { ok: false, msg: e.message }; }
 
-  if('serviceWorker' in navigator){
-    navigator.serviceWorker.register('sw.js').catch(()=>{});
+    const map = {};
+    tags.forEach(t => { if (!(t.tag in map)) map[t.tag] = t.val; });
+
+    const warnings = [];
+    ['00', '52', '53', '58', '59', '60'].forEach(t => {
+      if (!map[t]) warnings.push('tag ' + t + ' (' + (NAMA_TAG[t] || '?') + ') hilang');
+    });
+    if (map['01'] === '12' && !map['54'])
+      warnings.push('dinamis (01=12) tapi nominal (54) kosong');
+
+    return {
+      ok: true,
+      crc: crcOk(raw),
+      count: tags.length,
+      merchant: map['59'] || '',
+      tipe: map['01'] || '',
+      nominal: map['54'] || '',
+      warnings: warnings
+    };
   }
 
-  renderPresets(); renderLog();
-  const cur=localStorage.getItem('qk_cur');
-  if(cur){
+  $('btnValidate').onclick = () => {
+    const r = validatePayload(validateInput.value);
+    if (!r.ok){
+      validateResult.innerHTML = '<div class="err">✗ ' + esc(r.msg) + '</div>';
+      return;
+    }
+    let html = '<div class="ok">✓ Struktur TLV valid (' + r.count + ' tag)</div>';
+    html += r.crc
+      ? '<div class="ok">✓ CRC cocok</div>'
+      : '<div class="err">✗ CRC tidak cocok</div>';
+    if (r.tipe)     html += '<div class="mut">Tipe: ' + esc(r.tipe) + (r.tipe === '12' ? ' (dinamis)' : ' (statis)') + '</div>';
+    if (r.nominal)  html += '<div class="mut">Nominal: ' + rp(r.nominal) + '</div>';
+    if (r.merchant) html += '<div class="mut">Merchant: ' + esc(r.merchant) + '</div>';
+    if (r.warnings.length)
+      html += '<div class="err">Peringatan: ' + esc(r.warnings.join('; ')) + '</div>';
+    validateResult.innerHTML = html;
+  };
+
+  $('btnValidateClear').onclick = () => {
+    validateInput.value = '';
+    validateResult.innerHTML = '';
+  };
+
+  $('exp').onclick = () => { $('json').value = JSON.stringify(presets, null, 2); };
+
+  $('copyPreset').onclick = async () => {
+    if (!$('json').value.trim()) $('json').value = JSON.stringify(presets, null, 2);
     try{
-      const c=JSON.parse(cur);
-      brokerEl.value=c.broker||'';
-      src.value=c.src||'';
-      paketEl.value=c.paket||'';
-      bayarEl.value=c.bayar||'';
-      mnameEl.value=c.mname||'';
-      lastAutoMerchant=c.mname||'';
-    }catch(e){}
+      await navigator.clipboard.writeText($('json').value);
+      $('copyPreset').textContent = 'Tersalin ✓';
+      setTimeout(() => $('copyPreset').textContent = 'Salin JSON', 1200);
+    }catch(e){
+      $('json').select();
+      document.execCommand('copy');
+      $('copyPreset').textContent = 'Tersalin';
+      setTimeout(() => $('copyPreset').textContent = 'Salin JSON', 1200);
+    }
+  };
+
+  $('imp').onclick = () => {
+    try{
+      const a = JSON.parse($('json').value);
+      if (!Array.isArray(a)){ alert('JSON harus berupa array.'); return; }
+      a.forEach(p => {
+        if (p.payload){
+          presets.push({
+            id: 'p' + Date.now() + Math.random(),
+            broker: p.broker || 'impor',
+            payload: strip(p.payload),
+            mname: p.mname || ''
+          });
+        }
+      });
+      localStorage.setItem('qk_presets', JSON.stringify(presets));
+      renderPresets();
+      alert('Impor selesai: ' + a.length + ' preset ditambahkan.');
+    }catch(e){ alert('JSON tidak valid.'); }
+  };
+
+  $('resetAll').onclick = () => {
+    if (!confirm('Hapus SEMUA data (preset, log, payload terakhir)?')) return;
+    localStorage.removeItem('qk_presets');
+    localStorage.removeItem('qk_log');
+    localStorage.removeItem('qk_cur');
+    presets = [];
+    logs = [];
+    brokerEl.value = '';
+    src.value = '';
+    paketEl.value = '';
+    bayarEl.value = '';
+    mnameEl.value = '';
+    lastAutoMerchant = '';
+    activePayloadEl.value = '';
+    validateInput.value = '';
+    validateResult.innerHTML = '';
+    renderPresets();
+    renderLog();
+    render(false);
+    alert('Data direset.');
+  };
+
+  /* ============================================================
+     SERVICE WORKER
+     ============================================================ */
+  if ('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  /* ============================================================
+     INIT
+     ============================================================ */
+  renderPresets();
+  renderLog();
+
+  const cur = localStorage.getItem('qk_cur');
+  if (cur){
+    try{
+      const c = JSON.parse(cur);
+      brokerEl.value = c.broker || '';
+      src.value      = c.src    || '';
+      paketEl.value  = c.paket  || '';
+      bayarEl.value  = c.bayar  || '';
+      mnameEl.value  = c.mname  || '';
+      lastAutoMerchant = c.mname || '';
+    }catch(e){ /* abaikan */ }
   }
   render(true);
-  onlinePill.textContent = (typeof QRCode!=='undefined' ? 'ready' : 'no-qrlib');
+  onlinePill.textContent = (typeof QRCode !== 'undefined' ? 'ready' : 'no-qrlib');
 })();
 </script>
 </body>
