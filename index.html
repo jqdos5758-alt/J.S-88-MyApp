@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0b0b0d">
 <title>QRIS kit</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="ikon-192.png">
-<link rel="apple-touch-icon" href="ikon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
@@ -355,18 +355,26 @@
   const pad2 = n => String(n).padStart(2, '0');
 
   /* ============================================================
-     STRIP — agresif:
-     - buang ANSI escape (CSI & OSC) → sumber bug "\x1b[5D"
-     - buang semua kontrol ASCII
-     - buang zero-width & whitespace
-     - JANGAN toUpperCase (nama merchant asli bisa campur huruf)
+     STRIP — agresif TAPI tidak hapus spasi sah di tengah
+
+     Yang DIBUANG:
+       - ANSI CSI escape (ESC [ ... letter)  → sumber bug "\x1b[5D"
+       - ANSI OSC escape
+       - semua kontrol ASCII (\x00-\x1F, \x7F) → tab, newline, CR, dll.
+       - zero-width chars (BOM, ZWSP, ZWNJ, ZWJ, word-joiner)
+       - spasi di UJUNG (leading/trailing) via .trim()
+
+     Yang DIPERTAHANKAN:
+       - spasi internal (0x20) → nama merchant seperti "ABANGREDEEM 9"
+         (kalau ini ikut dibuang, boundary tag 59 → 60 → 61 bergeser
+          dan bikin error "005D" seperti kasus BANGREDEEM96)
      ============================================================ */
   const strip = s => String(s == null ? '' : s)
     .replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')
     .replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)/g, '')
     .replace(/[\x00-\x1F\x7F]/g, '')
     .replace(/[\uFEFF\u200B-\u200D\u2060]/g, '')
-    .replace(/\s+/g, '');
+    .trim();
 
   /* ============================================================
      CRC16/CCITT-FALSE — byte UTF-8
@@ -385,7 +393,7 @@
   const crcOk = s => s.length >= 8 && crc16(s.slice(0, -4)) === s.slice(-4).toUpperCase();
 
   /* ============================================================
-     PARSER TLV — validasi lengkap
+     PARSER TLV
      ============================================================ */
   function parsePayload(s){
     if (!s) throw new Error('payload kosong');
@@ -513,8 +521,8 @@
       + '<div class="title">⚠ Payload tidak terbaca</div>'
       + '<div class="msg">' + esc(msg) + '</div>'
       + ctxHtml
-      + '<div class="hint">Kemungkinan ada karakter aneh (ANSI, spasi tersembunyi, dsb.) '
-      + 'Coba <b>Clear</b> lalu tempel ulang, atau <b>Paste</b> untuk auto-bersih.</div>'
+      + '<div class="hint">Coba <b>Clear</b> lalu tempel ulang, atau <b>Paste</b> untuk auto-bersih. '
+      + 'Kalau payload berasal dari scan, coba scan ulang pakai kamera langsung.</div>'
       + '</div>';
   }
 
